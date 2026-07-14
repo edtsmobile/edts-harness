@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EDTS Harness Audit — {{PROJECT_NAME}}</title>
+  <style>
+    :root {
+      --accent: #16306f;
+      --accent-dark: #0e2050;
+      --accent-soft: #e9eef9;
+      --accent-border: #c6d2ec;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-alt: #f6f8fc;
+      --ink: #16202e;
+      --ink-soft: #4c5a6e;
+      --ink-faint: #7d8aa0;
+      --border: #e2e8f2;
+      --pass: #17724a;
+      --pass-bg: #e6f4ec;
+      --fail: #b3261e;
+      --fail-bg: #fbeae9;
+      --warn: #92600a;
+      --warn-bg: #fdf3df;
+      --shadow: 0 1px 3px rgba(22, 48, 111, 0.07), 0 8px 24px rgba(22, 48, 111, 0.05);
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --mono: "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--accent);
+      color: #fff;
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: 0.02em; }
+    .brand .logo {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: #fff; color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 15px;
+    }
+    .topbar .meta { font-size: 12.5px; color: #c9d4ee; }
+    main { max-width: 1080px; margin: 0 auto; padding: 36px 32px 64px; }
+
+    .hero {
+      display: flex; gap: 32px; align-items: stretch;
+      border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: var(--shadow); overflow: hidden; margin-bottom: 28px;
+    }
+    .hero-left { flex: 1; padding: 28px 32px; min-width: 0; }
+    .eyebrow {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 8px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.15; }
+    .hero .path { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); word-break: break-all; margin-bottom: 18px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      font-size: 12.5px; padding: 5px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-soft);
+    }
+    .chip.ok { border-color: #bfe0cd; background: var(--pass-bg); color: var(--pass); }
+    .chip.missing { border-color: #efc4c1; background: var(--fail-bg); color: var(--fail); }
+
+    .scorecard {
+      width: 280px; flex-shrink: 0;
+      background: var(--surface-alt); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 26px 24px; text-align: center;
+    }
+    .donut { width: 150px; height: 150px; }
+    .donut .track { stroke: var(--accent-soft); }
+    .donut .value { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; }
+    .donut text { font-family: var(--sans); }
+    .donut .num { font-size: 30px; font-weight: 700; fill: var(--accent); }
+    .donut .of { font-size: 10px; fill: var(--ink-faint); }
+    .score-label { margin-top: 12px; font-size: 15px; font-weight: 700; color: var(--accent); }
+    .score-sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+
+    h2.section {
+      font-size: 18px; margin: 36px 0 14px;
+      padding-bottom: 8px; border-bottom: 2px solid var(--accent-soft);
+    }
+    h2.section span.count { font-size: 12.5px; font-weight: 600; color: var(--ink-faint); margin-left: 8px; }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .cat-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+      box-shadow: var(--shadow); background: var(--surface);
+    }
+    .cat-card .name { font-size: 13.5px; font-weight: 700; margin-bottom: 2px; }
+    .cat-card .frac { font-size: 12px; color: var(--ink-faint); margin-bottom: 10px; }
+    .bar { height: 7px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+    .cat-card.low .bar i { background: var(--fail); }
+    .cat-card.mid .bar i { background: var(--warn); }
+
+    table { width: 100%; border-collapse: collapse; background: var(--surface); }
+    .tablewrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+    th {
+      text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--accent); background: var(--surface-alt);
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 13.5px; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    td.detail { color: var(--ink-soft); font-size: 12.5px; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+      padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .badge.pass { background: var(--pass-bg); color: var(--pass); }
+    .badge.fail { background: var(--fail-bg); color: var(--fail); }
+    .badge.st-done { background: var(--pass-bg); color: var(--pass); }
+    .badge.st-in-progress { background: var(--accent-soft); color: var(--accent); }
+    .badge.st-blocked { background: var(--fail-bg); color: var(--fail); }
+    .badge.st-not-started { background: var(--warn-bg); color: var(--warn); }
+    .badge.st-invalid { background: var(--fail-bg); color: var(--fail); }
+
+    .cat-block { margin-bottom: 22px; }
+    .cat-block h3 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+    .cat-block h3 .badge { font-size: 10.5px; }
+
+    .recs { border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 12px; padding: 18px 22px; }
+    .recs ol { margin: 0; padding-left: 20px; }
+    .recs li { margin: 7px 0; font-size: 13.5px; }
+    .recs li b { color: var(--accent); }
+    .recs .none { margin: 0; font-size: 13.5px; color: var(--pass); font-weight: 600; }
+
+    .empty { padding: 14px 16px; font-size: 13px; color: var(--ink-faint); }
+    code { font-family: var(--mono); font-size: 12px; background: var(--surface-alt); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; }
+    footer {
+      max-width: 1080px; margin: 0 auto; padding: 0 32px 40px;
+      font-size: 12px; color: var(--ink-faint);
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    @media (max-width: 760px) {
+      .hero { flex-direction: column; }
+      .scorecard { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+      main { padding: 24px 18px 48px; }
+    }
+    @media print {
+      .topbar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .hero, .cat-card, .tablewrap { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">E</span> EDTS Harness Audit</div>
+    <div class="meta">Generated {{GENERATED_AT}}</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-left">
+        <div class="eyebrow">Harness Audit Report</div>
+        <h1>{{PROJECT_NAME}}</h1>
+        <div class="path">{{TARGET_PATH}}</div>
+        <div class="chips">{{SUMMARY_CHIPS}}</div>
+      </div>
+      <div class="scorecard">
+        <svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Overall score {{OVERALL_SCORE}} out of 100">
+          <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="11" />
+          <circle class="value" cx="60" cy="60" r="52" fill="none" stroke-width="11"
+                  stroke-dasharray="{{DONUT_DASH}} 326.7" />
+          <text class="num" x="60" y="64" text-anchor="middle">{{OVERALL_SCORE}}</text>
+          <text class="of" x="60" y="80" text-anchor="middle">/ 100</text>
+        </svg>
+        <div class="score-label">{{OVERALL_LABEL}}</div>
+        <div class="score-sub">{{PASS_COUNT}} of {{TOTAL_COUNT}} checks passed</div>
+      </div>
+    </section>
+
+    <h2 class="section">Category Scores</h2>
+    <section class="cat-grid">
+{{CATEGORY_CARDS}}
+    </section>
+
+    <h2 class="section">Detailed Checks <span class="count">{{PASS_COUNT}} pass · {{FAIL_COUNT}} fail</span></h2>
+{{CHECK_SECTIONS}}
+
+    <h2 class="section">TASKS.md Snapshot</h2>
+    <div class="tablewrap">
+{{TASKS_TABLE}}
+    </div>
+
+    <h2 class="section">Recommended Fixes</h2>
+    <section class="recs">
+{{RECOMMENDATIONS}}
+    </section>
+  </main>
+
+  <footer>
+    <span>EDTS Harness · edts-harness skill · static audit (no project commands executed)</span>
+    <span>Single-file report — safe to share as an artifact</span>
+  </footer>
+</body>
+</html>

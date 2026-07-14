@@ -1,0 +1,27 @@
+# TASKS.md
+
+> Session task log. One task = one session, newest task first.
+> Statuses: `NOT STARTED` | `IN PROGRESS` | `DONE` | `BLOCKED`
+
+---
+
+## {{TASK_TITLE}}
+
+- **Status:** {{TASK_STATUS}}
+- **Date:** {{TASK_DATE}}
+
+### Description
+
+{{TASK_DESCRIPTION}}
+
+### Progress
+
+{{TASK_PROGRESS}}
+
+### Decisions
+
+{{TASK_DECISIONS}}
+
+### Blockers
+
+{{TASK_BLOCKERS}}

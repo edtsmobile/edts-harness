@@ -1,0 +1,145 @@
+---
+name: edts-harness
+description: >-
+  EDTS company harness for AI coding agents: set up, run, and audit the CLAUDE.md / AGENTS.md /
+  TASKS.md harness in any project. Use when setting up a new or existing project for agent work,
+  when running a work session with the harness loop (session start, make changes, session end,
+  task tracking in TASKS.md), or when auditing harness health into a single-file HTML report.
+  Triggers: "edts harness", "setup harness", "harness loop", "start session", "end session",
+  "audit harness", or any work on AGENTS.md / TASKS.md in an EDTS project.
+license: MIT
+---
+
+# EDTS Harness
+
+Set up, run, and audit the EDTS agent harness so coding agents start every session consistently, track one task per session in `TASKS.md`, verify their work, and hand off cleanly.
+
+The harness consists of exactly three files in the target project root:
+
+| File | Role |
+|---|---|
+| `CLAUDE.md` | Entry point for Claude. Contains only `@AGENTS.md` (or references it). |
+| `AGENTS.md` | Instructions: Session Startup, Project Overview, Verification, Session Handoff. |
+| `TASKS.md` | Session task log. One task = one session, newest first. |
+
+## Modes
+
+Pick the mode from the user's intent:
+
+| Mode | When | What happens |
+|---|---|---|
+| **Setup** | "setup harness", new project, or harness files missing/incomplete | Create or update `CLAUDE.md`, `AGENTS.md`, `TASKS.md` |
+| **Loop** | "start session", "continue work", any coding session in a harnessed project | Session start → work → session end, with `TASKS.md` kept current |
+| **Audit** | "audit harness", "how healthy is the harness" | Run the audit script → single-file HTML report |
+
+## Conventions (all modes)
+
+- **Language**: generated files are written in English.
+- **Dates**: always WIB (UTC+7), format `Sun, 7 Apr 2026 13.00 WIB`. Get the current timestamp with:
+  ```bash
+  TZ=Asia/Jakarta date "+%a, %-d %b %Y %H.%M WIB"
+  ```
+- **Task statuses**: exactly `NOT STARTED` | `IN PROGRESS` | `DONE` | `BLOCKED`.
+- **Task subsection formats**: `Description` is a plain `-` list or prose — **never checkboxes**. `Progress` is **always a table** with exactly these columns: `Status | Task | Evidence` (`Status`: exactly one symbol — 🟡 pending, 🔴 blocked, ✅ done; `Evidence`: what proves it — a command/output, file, or link; `None` if not yet available). When a row's state changes, flip only the `Status` cell (🟡 → ✅, or 🟡 → 🔴 if it gets blocked) and fill in `Evidence` — **never reword the `Task` cell**. `Decisions` and `Blockers` are plain `-` lists. Use `None` when a subsection has nothing yet.
+- **Git**: never auto-commit. Update files and report; committing is the user's decision.
+- **Overwrites**: never blindly overwrite an existing `CLAUDE.md`, `AGENTS.md`, or `TASKS.md` — modify them in place, preserving user content.
+
+## Mode 1 — Setup
+
+Works for both new (empty) and existing projects.
+
+### 1. Inspect the project first
+
+Before writing anything, gather real facts (do not guess):
+
+- Existing `CLAUDE.md`, `AGENTS.md`, `TASKS.md` — read fully if present.
+- Package manifests: `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle(.kts)`, `*.csproj`, `Makefile`, `docker-compose.yml`, CI configs.
+- `README.md` and any `docs/` folder (note each doc's path and what it covers).
+- Folder tree, ~2 levels deep (ignore `node_modules`, `.git`, `dist`, `build`, `.venv`, `__pycache__`).
+
+### 2. CLAUDE.md rules
+
+- If `CLAUDE.md` does **not** exist: create it containing **only** the text `@AGENTS.md` (see [templates/CLAUDE.md.template](templates/CLAUDE.md.template)).
+- If `CLAUDE.md` exists: keep all existing content. If it does not already reference `AGENTS.md`, add a line `@AGENTS.md` at the top.
+
+### 3. AGENTS.md rules
+
+- If `AGENTS.md` does **not** exist: generate it from [templates/AGENTS.md.template](templates/AGENTS.md.template), replacing every `{{PLACEHOLDER}}` with real content from your inspection. Never leave a placeholder token in the output.
+- If `AGENTS.md` exists: preserve its content and add any **missing required sections**; refresh sections that are clearly stale (e.g. tech stack no longer matches manifests) and tell the user what you changed.
+
+Required sections (audit checks these):
+
+1. **Session Startup** — invoke the `edts-harness` skill first (MANDATORY, every session, no exceptions), then check `TASKS.md` (with the BLOCKED/NOT STARTED rule below), run verification, read relevant docs if they exist, and set the working task's status to `IN PROGRESS` immediately (in place if resuming, or a new entry if starting fresh) before any code changes.
+2. **Project Overview** — tech stack/requirements, features of the project, docs hierarchy (concrete paths + one-line description each; omit if no docs), project folder hierarchy.
+3. **Verification** — the exact commands that must pass (compile/build, lint, unit test, e2e...). **Only list checks the project actually has** — detect from manifests/scripts; do not invent lint/test/e2e steps that are not configured. For an empty project, state the minimal check (e.g. compile) and note that this section must grow as tooling is added.
+4. **Session Handoff** — when resuming work, read `TASKS.md` for context from the previous session; when making **every** change or decision, update it.
+
+### 4. TASKS.md rules
+
+- If `TASKS.md` does **not** exist: create it from [templates/TASKS.md.template](templates/TASKS.md.template) with one initial task titled "Set up EDTS harness", status `DONE`, dated now (WIB), describing what was created.
+- If `TASKS.md` exists: keep it; fix format drift only (statuses, date format, section order — newest first) and report what you normalized.
+
+### 5. Finish
+
+Report what was created/modified per file. Mention that Mode 3 (Audit) is available to check the harness score — **do not run it yourself**; only run Mode 3 if the user explicitly asks for an audit.
+
+## Mode 2 — Loop
+
+The working loop for any session in a harnessed project.
+
+### Session start
+
+1. **Invoke the `edts-harness` skill (MANDATORY)** — this is step one of every session, before anything else. If you are reading this because `AGENTS.md` was just loaded, confirm the skill is active now.
+2. Read `TASKS.md`. If any task is `BLOCKED` or `NOT STARTED`, **ask the user** whether to continue that task or skip it for now and do what the user wants instead. Never silently pick one.
+3. Run the verification commands from `AGENTS.md`. If the baseline fails, surface it and fix that before taking new scope.
+4. Read the docs relevant to the task (from the Project Overview docs list). Only what the task needs.
+5. **Set the working task's status to `IN PROGRESS` immediately, before any code changes — this is not deferred to session end:**
+   - Resuming an existing `NOT STARTED` or `BLOCKED` task the user chose to continue: update that **same entry in place** (status → `IN PROGRESS`; do not create a duplicate). Note the resumption under Decisions, or as a new row in the Progress table, so the status change has a visible reason.
+   - Starting fresh work not tied to an existing task: add a **new** task entry at the top of `TASKS.md` with status `IN PROGRESS`, current WIB date, description (list if more than one item), and Progress/Decisions/Blockers set to `None`.
+
+### During the session
+
+- `TASKS.md` must reflect the real status at all times, not just at session end. The moment status changes — work starts (`IN PROGRESS`), a blocker appears (`BLOCKED`), work finishes (`DONE`) — write it immediately.
+- After **every** meaningful change or decision, update the current task entry: add or flip rows in the Progress table (flip the `Status` cell to ✅ and fill `Evidence` — **never reword the `Task` cell**), append Decisions, record Blockers as they appear. Do not batch this for the end.
+- Stay on the current task. New ideas out of scope → add as a new `NOT STARTED` task entry instead of drifting.
+
+### Session end
+
+1. Run verification again; record the outcome as `Evidence` on the relevant Progress row(s).
+2. Set the final status: `DONE` (verified), `BLOCKED` (name the blocker, e.g. "needs manual verification", "AI token usage limit exceeded"), or leave `IN PROGRESS` only if the user is continuing immediately.
+3. Ensure the entry is complete enough that a fresh session can resume from `TASKS.md` alone.
+4. Report the summary to the user. Do **not** commit; mention that the working tree has changes if it does.
+
+## Mode 3 — Audit
+
+**Explicit request only.** Never run this mode on your own initiative — not automatically at the end of Setup, not automatically at the end of a Loop session. Run it only when the user asks to audit, check, or score the harness.
+
+Run the bundled script (paths relative to the repo containing this skill):
+
+```bash
+node skills/edts-harness/scripts/audit-harness.mjs --target /path/to/project
+```
+
+Options:
+
+- `--output FILE` — where to write the report (default: `harness-audit.html` in the target project).
+- `--json` — also print machine-readable results.
+- `--min-score N` — exit non-zero below this overall score (default 70).
+
+The script performs deterministic static checks (no project commands are executed) across four categories — Files & Wiring, AGENTS.md Structure, TASKS.md Format, Quality Signals — and renders a single-file HTML report from [templates/audit-report.html](templates/audit-report.html) (fixed EDTS enterprise theme, accent `#16306F`, white background). Do not hand-write the report HTML; always go through the script so the UI stays predictable.
+
+After running, tell the user in chat: overall score, weakest category, and the top 2–3 recommended fixes from the report. If the user wants the fixes applied, that is Setup mode on the existing project.
+
+## Design rules
+
+- Keep `AGENTS.md` lean (target under ~150 lines): routing and invariants, not an encyclopedia. Facts live in project docs; `AGENTS.md` points to them with concrete paths.
+- `TASKS.md` is the single source of session state. Prefer updating it over relying on chat history.
+- Verification must be copy-paste runnable. A check that can't be run is worse than no check.
+- One task per session. Old `IN PROGRESS` tasks from previous sessions are a smell — close them as `DONE` or `BLOCKED`.
+
+## Deliverable checklist (Setup)
+
+- [ ] `CLAUDE.md` exists and references `@AGENTS.md`
+- [ ] `AGENTS.md` with all four required sections, no `{{placeholders}}`, verification limited to real checks
+- [ ] `TASKS.md` with at least one well-formed task entry (status, WIB date, Description/Progress/Decisions/Blockers)
+- [ ] Audit (Mode 3) mentioned as available — **not run automatically**; only on explicit user request

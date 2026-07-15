@@ -1,0 +1,13 @@
+{
+  "name": "notif-worker",
+  "version": "0.2.0",
+  "description": "Background worker that sends email/SMS notifications",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "bullmq": "^5.7.0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "order-service",
+  "version": "0.3.0",
+  "description": "Order management service for the checkout team",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/",
+    "lint": "eslint src test"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  }
+}

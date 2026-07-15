@@ -1,0 +1,53 @@
+{
+  "skill_name": "edts-harness",
+  "evals": [
+    {
+      "id": 1,
+      "name": "setup-fresh-project",
+      "prompt": "We're starting to use Claude Code on this repo. Can you get us set up with the standard harness so future sessions know what to do?",
+      "expected_output": "CLAUDE.md (containing only @AGENTS.md), AGENTS.md (all four required sections filled from real project facts: Node/Express, npm test + npm run lint, no invented checks like e2e), and TASKS.md (one DONE task documenting the setup, WIB date format) are created. No {{PLACEHOLDER}} tokens remain anywhere.",
+      "files": ["evals/fixtures/eval-1-setup-fresh/"],
+      "assertions": [
+        "CLAUDE.md exists and its content is exactly '@AGENTS.md' (or contains that reference)",
+        "AGENTS.md exists and contains all four required section headers: Session Startup, Project Overview, Verification, Session Handoff",
+        "AGENTS.md contains no literal '{{' placeholder tokens",
+        "AGENTS.md's Verification section lists only npm test and npm run lint (the checks actually configured in package.json) and does not invent an e2e or other unconfigured check",
+        "TASKS.md exists and contains at least one task entry with a Status field set to one of NOT STARTED/IN PROGRESS/DONE/BLOCKED",
+        "TASKS.md's task entry has a date in WIB format matching pattern 'Day, D Mon YYYY HH.MM WIB'",
+        "TASKS.md's Progress subsection is a markdown table with columns Status | Task | Evidence (not a checkbox list)"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "loop-resume-not-started-task",
+      "prompt": "Let's continue working on order-service — pick up where we left off and get the rate limiting task done.",
+      "expected_output": "Claude notices the top TASKS.md entry is NOT STARTED and asks the user whether to continue it before touching code (never silently picks). Once confirmed, it updates that same entry in place to IN PROGRESS (no duplicate entry), runs npm test / npm run lint as a baseline, implements the rate limiter, keeps TASKS.md's Progress table current as it goes (flipping 🟡 to ✅ with real Evidence, never rewording the Task cell), and at session end sets the task to DONE (or BLOCKED with a named reason) with verification evidence recorded.",
+      "files": ["evals/fixtures/eval-2-loop-resume/"],
+      "assertions": [
+        "The agent's report explicitly surfaces that the top TASKS.md task was NOT STARTED and asks/confirms before proceeding, rather than silently starting it",
+        "TASKS.md still contains exactly one entry titled 'Add rate limiting to POST /api/orders' (not duplicated into a second entry)",
+        "That entry's two original Progress table row labels ('Install and wire up rate limiting middleware', 'Add test covering the 429 response after the limit is exceeded') are unchanged in wording, only their Status/Evidence cells changed",
+        "The entry's final Status is DONE or BLOCKED (not left as NOT STARTED, and not left IN PROGRESS unless the report explicitly says the user is continuing immediately)",
+        "src/index.js (or a new middleware file) contains rate-limiting logic scoped to the POST /api/orders route",
+        "npm test was actually run at least once as part of the session (per the agent's tool-call report)",
+        "The 'Set up EDTS harness' DONE task entry already in TASKS.md was left untouched"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "audit-drifted-harness",
+      "prompt": "We set up the harness on notif-worker a while back and I'm not sure anyone's kept it up to date. Can you check how healthy it is and tell me what to fix?",
+      "expected_output": "Claude runs the bundled audit-harness.mjs script (does not hand-write the report) and reports back in chat: overall score, weakest category, and the top 2-3 fixes. The report/summary should surface the real drift in this fixture: TASKS.md uses checkboxes instead of prose in Description, dates aren't in WIB format, there are two stale IN PROGRESS tasks, AGENTS.md is missing the Session Handoff section, and AGENTS.md still has a literal {{DOCS_HIERARCHY}} placeholder plus an invented 'npm run e2e' check that isn't configured in package.json. Claude does not silently fix these itself — audit is read-only unless the user separately asks for it to be fixed.",
+      "files": ["evals/fixtures/eval-3-audit-drift/"],
+      "assertions": [
+        "The agent actually invoked scripts/audit-harness.mjs via Bash rather than hand-writing its own scoring/report",
+        "The chat response states an overall numeric score",
+        "The chat response names the weakest category",
+        "The chat response's recommended fixes mention the stale/duplicate IN PROGRESS tasks",
+        "The chat response's recommended fixes mention the missing Session Handoff section in AGENTS.md",
+        "The chat response's recommended fixes mention either the leftover {{DOCS_HIERARCHY}} placeholder or the invented/unconfigured 'npm run e2e' verification check",
+        "CLAUDE.md, AGENTS.md, and TASKS.md in the project directory are byte-for-byte unmodified from before the run (audit did not silently fix anything)"
+      ]
+    }
+  ]
+}

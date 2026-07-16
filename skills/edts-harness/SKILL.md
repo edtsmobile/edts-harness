@@ -5,8 +5,11 @@ description: >-
   TASKS.md harness in any project. Use when setting up a new or existing project for agent work,
   when running a work session with the harness loop (session start, make changes, session end,
   task tracking in TASKS.md), or when auditing harness health into a single-file HTML report.
-  Triggers: "edts harness", "setup harness", "harness loop", "start session", "end session",
-  "audit harness", or any work on AGENTS.md / TASKS.md in an EDTS project.
+  In a project that already has this harness, use it for every substantive implementation request
+  (bug fix, feature, refactor, configuration, test, investigation, or documentation change), even
+  when the user never says "task" and does not name this skill. Triggers: "edts harness", "setup
+  harness", "harness loop", "start session", "end session", "audit harness", any work on
+  AGENTS.md / TASKS.md in an EDTS project, or any substantive request to change a harnessed project.
 license: MIT
 ---
 
@@ -31,6 +34,20 @@ Pick the mode from the user's intent:
 | **Setup** | "setup harness", new project, or harness files missing/incomplete | Create or update `CLAUDE.md`, `AGENTS.md`, `TASKS.md` |
 | **Loop** | "start session", "continue work", any coding session in a harnessed project | Session start → work → session end, with `TASKS.md` kept current |
 | **Audit** | "audit harness", "how healthy is the harness" | Run the audit script → single-file HTML report |
+
+### Task-registration invariant
+
+In an already harnessed project, treat every substantive user request as a working task even if the
+user uses no task-related wording and does not explicitly invoke this skill. After reading only the
+harness files needed to orient yourself (`AGENTS.md` and `TASKS.md`), register or resume that task
+in `TASKS.md` as `IN PROGRESS` **before** inspecting implementation files, running verification,
+or making any other implementation-oriented tool call. Never wait until a code edit or session end
+to create the entry.
+
+The only exception is an existing `BLOCKED` or `NOT STARTED` entry: ask the user whether to resume
+it or skip it first. Once they choose to resume it, update that same entry to `IN PROGRESS`
+immediately. For a fresh request, derive a concise task title and description from the user's words;
+do not ask them to phrase it as a task.
 
 ## Conventions (all modes)
 
@@ -67,9 +84,10 @@ Before writing anything, gather real facts (do not guess):
 - If `AGENTS.md` does **not** exist: generate it from [templates/AGENTS.md.template](templates/AGENTS.md.template), replacing every `{{PLACEHOLDER}}` with real content from your inspection. Never leave a placeholder token in the output.
 - If `AGENTS.md` exists: preserve its content and add any **missing required sections**; refresh sections that are clearly stale (e.g. tech stack no longer matches manifests) and tell the user what you changed.
 
-Required sections (audit checks these):
+Required capabilities (the headings may use different wording; assess whether the content serves the
+same purpose rather than requiring these exact names):
 
-1. **Session Startup** — invoke the `edts-harness` skill first (MANDATORY, every session, no exceptions), then check `TASKS.md` (with the BLOCKED/NOT STARTED rule below), run verification, read relevant docs if they exist, and set the working task's status to `IN PROGRESS` immediately (in place if resuming, or a new entry if starting fresh) before any code changes.
+1. **Session Startup** — invoke the `edts-harness` skill first (MANDATORY, every session, no exceptions), then check `TASKS.md` (with the BLOCKED/NOT STARTED rule below), set the working task's status to `IN PROGRESS` immediately (in place if resuming, or a new entry if starting fresh) before inspecting implementation files, running verification, or making code changes, then run verification and read relevant docs if they exist.
 2. **Project Overview** — tech stack/requirements, features of the project, docs hierarchy (concrete paths + one-line description each; omit if no docs), project folder hierarchy.
 3. **Verification** — the exact commands that must pass (compile/build, lint, unit test, e2e...). **Only list checks the project actually has** — detect from manifests/scripts; do not invent lint/test/e2e steps that are not configured. For an empty project, state the minimal check (e.g. compile) and note that this section must grow as tooling is added.
 4. **Session Handoff** — when resuming work, read `TASKS.md` for context from the previous session; when making **every** change or decision, update it.
@@ -91,11 +109,11 @@ The working loop for any session in a harnessed project.
 
 1. **Invoke the `edts-harness` skill (MANDATORY)** — this is step one of every session, before anything else. If you are reading this because `AGENTS.md` was just loaded, confirm the skill is active now.
 2. Read `TASKS.md`. If any task is `BLOCKED` or `NOT STARTED`, **ask the user** whether to continue that task or skip it for now and do what the user wants instead. Never silently pick one.
-3. Run the verification commands from `AGENTS.md`. If the baseline fails, surface it and fix that before taking new scope.
-4. Read the docs relevant to the task (from the Project Overview docs list). Only what the task needs.
-5. **Set the working task's status to `IN PROGRESS` immediately, before any code changes — this is not deferred to session end:**
+3. **Set the working task's status to `IN PROGRESS` immediately — this is not deferred to session end and must happen before inspecting implementation files, running verification, or editing code:**
    - Resuming an existing `NOT STARTED` or `BLOCKED` task the user chose to continue: update that **same entry in place** (status → `IN PROGRESS`; do not create a duplicate). Note the resumption under Decisions, or as a new row in the Progress table, so the status change has a visible reason.
-   - Starting fresh work not tied to an existing task: add a **new** task entry at the top of `TASKS.md` with status `IN PROGRESS`, current WIB date, description (list if more than one item), and Progress/Decisions/Blockers set to `None`.
+   - Starting fresh work not tied to an existing task: add a **new** task entry at the top of `TASKS.md` with status `IN PROGRESS`, current WIB date, description (list if more than one item), and Progress/Decisions/Blockers set to `None`. A substantive user request is fresh work even if it never says “task” or “use edts-harness”.
+4. Run the verification commands from `AGENTS.md`. If the baseline fails, surface it and fix that before taking new scope.
+5. Read the docs relevant to the task (from the Project Overview docs list). Only what the task needs.
 
 ### During the session
 
@@ -127,6 +145,13 @@ Options:
 - `--min-score N` — exit non-zero below this overall score (default 70).
 
 The script performs deterministic static checks (no project commands are executed) across four categories — Files & Wiring, AGENTS.md Structure, TASKS.md Format, Quality Signals — and renders a single-file HTML report from [templates/audit-report.html](templates/audit-report.html) (fixed EDTS enterprise theme, accent `#16306F`, white background). Do not hand-write the report HTML; always go through the script so the UI stays predictable.
+
+After running it, use your own in-session LLM judgment to review the actual `AGENTS.md` and reconcile
+any section-structure findings. A section fulfills the harness when its content has the required
+purpose, even if its title is different (for example, “Repository Guide” can serve as “Project
+Overview”). Do not recommend renaming a section merely to satisfy a literal heading check; report a
+real missing capability only. The script uses broad aliases and content signals as a first pass, but
+the final audit assessment is semantic, not keyword-only.
 
 After running, tell the user in chat: overall score, weakest category, and the top 2–3 recommended fixes from the report. If the user wants the fixes applied, that is Setup mode on the existing project.
 

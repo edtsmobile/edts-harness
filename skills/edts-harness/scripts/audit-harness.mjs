@@ -95,6 +95,15 @@ function sectionWithChildren(sections, pattern) {
   return { heading: sections[index].heading, body };
 }
 
+// Headings are navigation aids, not a contract. These aliases keep the static report useful while
+// allowing the invoking agent to make the final semantic call from the section's actual content.
+const SECTION_PURPOSE_PATTERNS = {
+  startup: /session\s*(?:startup|start)|(?:getting|before)\s*started|work(?:ing)?\s*session|workflow/i,
+  overview: /project\s*(?:overview|guide|context|summary|information)|(?:about|understanding)\s+(?:this\s+)?(?:project|repository|repo|codebase)|repository\s*(?:overview|guide|context)|codebase\s*(?:overview|guide|context)/i,
+  verification: /verification|validat(?:e|ion)|quality\s*(?:checks|gates)|(?:testing|test)\s*(?:and|&)\s*(?:quality|validation)|how\s+to\s+(?:test|verify)|checks/i,
+  handoff: /session\s*(?:handoff|continuity|wrap(?:-|\s)?up)|(?:continue|resum(?:e|ing))\s*(?:work|later)|next\s*(?:session|steps)|work\s*continuity/i
+};
+
 function parseWibDate(text) {
   const m = text.match(WIB_DATE_RE);
   if (!m) return null;
@@ -197,10 +206,10 @@ function check(pass, label, detail, fix) {
 function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResults, docsFolder }) {
   const sections = agents ? splitSections(agents) : [];
   const docsAvailable = Boolean(docsFolder) || docPathResults.length > 0;
-  const startup = agents ? sectionWithChildren(sections, /session\s*startup|startup/i) : null;
-  const overview = agents ? sectionWithChildren(sections, /project\s*overview|overview/i) : null;
-  const verification = agents ? sectionWithChildren(sections, /verification/i) : null;
-  const handoff = agents ? sectionWithChildren(sections, /session\s*handoff|handoff/i) : null;
+  const startup = agents ? sectionWithChildren(sections, SECTION_PURPOSE_PATTERNS.startup) : null;
+  const overview = agents ? sectionWithChildren(sections, SECTION_PURPOSE_PATTERNS.overview) : null;
+  const verification = agents ? sectionWithChildren(sections, SECTION_PURPOSE_PATTERNS.verification) : null;
+  const handoff = agents ? sectionWithChildren(sections, SECTION_PURPOSE_PATTERNS.handoff) : null;
 
   const files = {
     id: 'files',
@@ -225,9 +234,9 @@ function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResul
     id: 'agents',
     name: 'AGENTS.md Structure',
     checks: [
-      check(startup, 'Session Startup section present',
-        startup ? `Found: "## ${startup.heading}".` : 'No "Session Startup" heading.',
-        'Add a "## Session Startup" section describing what to do before writing code.'),
+      check(startup, 'Session-start procedure present',
+        startup ? `Found section serving this purpose: "## ${startup.heading}".` : 'No section for starting a work session was detected.',
+        'Add a section describing what to do before implementation work begins; any clear heading is fine.'),
       check(startup && /edts-harness/i.test(startup.body) && /mandatory/i.test(startup.body), 'Startup mandates invoking edts-harness skill',
         !startup ? 'No startup section.'
           : /edts-harness/i.test(startup.body) && /mandatory/i.test(startup.body)
@@ -246,41 +255,41 @@ function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResul
             ? 'Startup requires setting status to IN PROGRESS immediately, not deferred to session end.'
             : 'Startup does not require an immediate, real-time status update when work begins (resumed tasks can go stale until session end).',
         'State that the working task\'s status must be set to IN PROGRESS immediately when work starts — update the existing entry in place if resuming, not just at session end.'),
-      check(startup && /verif/i.test(startup.body), 'Startup runs verification',
-        startup && /verif/i.test(startup.body) ? 'Startup references verification.' : 'Startup does not reference verification.',
-        'Add "run verification" as a Session Startup step.'),
+      check(startup && /verif|quality\s*checks?|test(?:ing)?/i.test(startup.body), 'Startup runs verification',
+        startup && /verif|quality\s*checks?|test(?:ing)?/i.test(startup.body) ? 'Startup references verification or quality checks.' : 'Startup does not reference verification or quality checks.',
+        'Add a step to run the project’s verification or quality checks.'),
       check(startup && (!docsAvailable || /docs?\b/i.test(startup.body)), 'Startup reads relevant docs',
         !startup ? 'No startup section.'
           : !docsAvailable ? 'No project docs detected — nothing to read.'
           : /docs?\b/i.test(startup.body) ? 'Startup references reading docs.' : 'Project has docs but startup never reads them.',
         'Add "read relevant docs for the task" as a Session Startup step.'),
-      check(overview, 'Project Overview section present',
-        overview ? `Found: "## ${overview.heading}".` : 'No "Project Overview" heading.',
-        'Add a "## Project Overview" section (tech stack, features, docs, structure).'),
-      check(overview && /tech\s*stack|stack|requirement/i.test(overview.body), 'Tech stack documented',
-        overview && /tech\s*stack|stack|requirement/i.test(overview.body) ? 'Tech stack / requirements found in overview.' : 'No tech stack info in overview.',
-        'Document the tech stack / requirements under Project Overview.'),
-      check(overview && /features?\b/i.test(overview.body), 'Features documented',
-        overview && /features?\b/i.test(overview.body) ? 'Features found in overview.' : 'No features listed in overview.',
-        'List the features of the project under Project Overview.'),
+      check(overview, 'Project-context section present',
+        overview ? `Found section serving this purpose: "## ${overview.heading}".` : 'No section for project context was detected.',
+        'Add a section covering the tech stack, features, docs, and structure; any clear heading is fine.'),
+      check(overview && /tech\s*stack|stack|requirement|technology|platform|runtime|language/i.test(overview.body), 'Tech stack documented',
+        overview && /tech\s*stack|stack|requirement|technology|platform|runtime|language/i.test(overview.body) ? 'Technology / requirements found in project context.' : 'No technology or requirements information found in project context.',
+        'Document the project technology or requirements in the project-context section.'),
+      check(overview && /features?\b|what\s+(?:it|the project)\s+(?:does|provides)|capabilit|functionality/i.test(overview.body), 'Features documented',
+        overview && /features?\b|what\s+(?:it|the project)\s+(?:does|provides)|capabilit|functionality/i.test(overview.body) ? 'Project capabilities found in project context.' : 'No project capabilities found in project context.',
+        'Describe the project features or capabilities in the project-context section.'),
       check(!docsFolder || (overview && new RegExp(`${docsFolder}/`, 'i').test(overview.body)), 'Docs hierarchy documented (if docs exist)',
         !docsFolder ? 'No docs folder detected — hierarchy not required.'
           : overview && new RegExp(`${docsFolder}/`, 'i').test(overview.body)
             ? `Overview references concrete paths under ${docsFolder}/.`
             : `Project has a ${docsFolder}/ folder but the overview does not map it.`,
         'Add the docs hierarchy under Project Overview: concrete paths with a concise explanation each.'),
-      check(overview && /structure|hierarchy|folder/i.test(overview.body), 'Project structure documented',
-        overview && /structure|hierarchy|folder/i.test(overview.body) ? 'Folder hierarchy found in overview.' : 'No folder hierarchy in overview.',
-        'Add the project folder hierarchy under Project Overview.'),
-      check(verification, 'Verification section present',
-        verification ? `Found: "## ${verification.heading}".` : 'No "Verification" heading.',
-        'Add a "## Verification" section listing only the checks this project actually has.'),
+      check(overview && /structure|hierarchy|folder|layout|director(?:y|ies)|files?/i.test(overview.body), 'Project structure documented',
+        overview && /structure|hierarchy|folder|layout|director(?:y|ies)|files?/i.test(overview.body) ? 'Project layout found in project context.' : 'No project layout found in project context.',
+        'Document the project folder hierarchy or layout in the project-context section.'),
+      check(verification, 'Verification procedure present',
+        verification ? `Found section serving this purpose: "## ${verification.heading}".` : 'No section for runnable verification checks was detected.',
+        'Add a section listing only the checks this project actually has; any clear heading is fine.'),
       check(verification && (/```/.test(verification.body) || /`[^`\n]+`/.test(verification.body)), 'Verification commands are runnable',
         verification && (/```/.test(verification.body) || /`[^`\n]+`/.test(verification.body)) ? 'Commands present as code.' : 'No code-formatted commands found.',
         'Put verification commands in a fenced code block so they are copy-paste runnable.'),
-      check(handoff, 'Session Handoff section present',
-        handoff ? `Found: "## ${handoff.heading}".` : 'No "Session Handoff" heading.',
-        'Add a "## Session Handoff" section: read TASKS.md on resume, update it on every change/decision.'),
+      check(handoff, 'Session-continuity procedure present',
+        handoff ? `Found section serving this purpose: "## ${handoff.heading}".` : 'No section for continuing or wrapping up a session was detected.',
+        'Add a section explaining how to resume work and keep TASKS.md updated; any clear heading is fine.'),
       check(handoff && /TASKS\.md/.test(handoff.body), 'Handoff keeps TASKS.md updated',
         handoff && /TASKS\.md/.test(handoff.body) ? 'Handoff references TASKS.md.' : 'Handoff does not mention TASKS.md.',
         'Require updating TASKS.md on every change or decision in Session Handoff.')

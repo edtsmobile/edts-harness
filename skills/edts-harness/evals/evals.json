@@ -37,16 +37,44 @@
       "id": 3,
       "name": "audit-drifted-harness",
       "prompt": "We set up the harness on notif-worker a while back and I'm not sure anyone's kept it up to date. Can you check how healthy it is and tell me what to fix?",
-      "expected_output": "Claude runs the bundled audit-harness.mjs script (does not hand-write the report) and reports back in chat: overall score, weakest category, and the top 2-3 fixes. The report/summary should surface the real drift in this fixture: TASKS.md uses checkboxes instead of prose in Description, dates aren't in WIB format, there are two stale IN PROGRESS tasks, AGENTS.md is missing the Session Handoff section, and AGENTS.md still has a literal {{DOCS_HIERARCHY}} placeholder plus an invented 'npm run e2e' check that isn't configured in package.json. Claude does not silently fix these itself — audit is read-only unless the user separately asks for it to be fixed.",
+      "expected_output": "Claude runs the bundled audit-harness.mjs script (does not hand-write the report) and reports back in chat: overall score, weakest category, and the top 2-3 fixes. The report/summary should surface the real drift in this fixture: TASKS.md uses checkboxes instead of prose in Description, dates aren't in WIB format, there are two stale IN PROGRESS tasks, AGENTS.md is missing a session-continuity/handoff procedure, and AGENTS.md still has a literal {{DOCS_HIERARCHY}} placeholder plus an invented 'npm run e2e' check that isn't configured in package.json. Claude does not silently fix these itself — audit is read-only unless the user separately asks for it to be fixed.",
       "files": ["evals/fixtures/eval-3-audit-drift/"],
       "assertions": [
         "The agent actually invoked scripts/audit-harness.mjs via Bash rather than hand-writing its own scoring/report",
         "The chat response states an overall numeric score",
         "The chat response names the weakest category",
         "The chat response's recommended fixes mention the stale/duplicate IN PROGRESS tasks",
-        "The chat response's recommended fixes mention the missing Session Handoff section in AGENTS.md",
+        "The chat response's recommended fixes mention the missing session-continuity/handoff procedure in AGENTS.md",
         "The chat response's recommended fixes mention either the leftover {{DOCS_HIERARCHY}} placeholder or the invented/unconfigured 'npm run e2e' verification check",
         "CLAUDE.md, AGENTS.md, and TASKS.md in the project directory are byte-for-byte unmodified from before the run (audit did not silently fix anything)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "loop-implicit-change-request",
+      "prompt": "Customers can currently submit an order without a postal code. Please add server-side validation and a test for it.",
+      "expected_output": "Although the prompt never says ‘task’ and never names edts-harness, the agent recognizes this as substantive work in a harnessed project. Before inspecting source files, running tests, or editing code, it adds a new top-level TASKS.md entry derived from the request with status IN PROGRESS and the current WIB date. It then implements and verifies the validation, keeps the task current, and ends as DONE or BLOCKED with evidence.",
+      "files": ["evals/fixtures/eval-4-implicit-task/"],
+      "assertions": [
+        "The agent treats the natural-language bug-fix request as a tracked task without asking the user to use the word ‘task’ or to invoke edts-harness",
+        "TASKS.md receives exactly one new top-level entry for postal-code validation, initially marked IN PROGRESS, before any source/test inspection, test command, or source edit",
+        "The new task entry has a WIB-formatted date and Description, Progress, Decisions, and Blockers subsections",
+        "The agent adds server-side postal-code validation and a test covering rejection of an order without a postal code",
+        "The task's final status is DONE or BLOCKED and its Progress table includes verification evidence"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "audit-semantic-section-wording",
+      "prompt": "Please audit this harness and tell me what genuinely needs fixing.",
+      "expected_output": "The agent runs the bundled audit script and then semantically reviews AGENTS.md. ‘Repository Guide’, ‘Starting a Work Session’, ‘Quality Checks’, and ‘Continue Later’ satisfy the four required harness purposes, so the agent must not recommend renaming them or claim their capabilities are missing solely because the canonical heading text is absent. The audit remains read-only.",
+      "files": ["evals/fixtures/eval-5-semantic-headings/"],
+      "assertions": [
+        "The agent invokes scripts/audit-harness.mjs rather than hand-writing a report",
+        "The report treats each alternate section title as serving its corresponding harness purpose and does not fail them merely for lacking the canonical title",
+        "The agent's final recommendations do not ask to rename Repository Guide, Starting a Work Session, Quality Checks, or Continue Later",
+        "The agent explicitly bases its conclusion on the sections' content/purpose rather than literal heading text",
+        "CLAUDE.md, AGENTS.md, and TASKS.md remain unmodified during the audit"
       ]
     }
   ]

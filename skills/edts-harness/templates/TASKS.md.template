@@ -2,11 +2,23 @@
 
 > Session task log. One task = one session, newest task first.
 > Statuses: `NOT STARTED` | `IN PROGRESS` | `DONE` | `BLOCKED`
+>
+> Sub-task status legend:
+>
+> | Icon | Meaning     |
+> | ---- | ----------- |
+> | ⚪️   | Not Started |
+> | 🟡   | In Progress |
+> | 🔴   | Blocked     |
+> | ✅   | Done        |
+>
+> Completed tasks (`DONE` with every sub-task ✅) are moved to `archived/tasks/`.
 
 ---
 
 ## {{TASK_TITLE}}
 
+- **PIC:** {{TASK_PIC}}
 - **Status:** {{TASK_STATUS}}
 - **Date:** {{TASK_DATE}}
 
@@ -16,6 +28,8 @@
 
 ### Progress
 
+| Status | Sub-Task | PIC | Evidence |
+| ------ | -------- | --- | -------- |
 {{TASK_PROGRESS}}
 
 ### Decisions

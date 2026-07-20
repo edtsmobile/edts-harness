@@ -10,8 +10,8 @@ Do this at the start of every session, before writing code:
 2. **Read `TASKS.md`** — session context, newest task first.
    - If any task is `BLOCKED` or `NOT STARTED`: ask the user whether to continue that task, or skip it for now and do what the user wants instead. Never silently pick one.
 3. **Set the working task's status to `IN PROGRESS` immediately, before inspecting implementation files, running verification, or making any code change:**
-   - Resuming an existing `NOT STARTED` / `BLOCKED` task: update that same entry in place — do not duplicate it.
-   - Starting fresh work: add a new task entry at the top of `TASKS.md` (status `IN PROGRESS`). Every substantive request is work to track, even if the user does not say “task” or explicitly invoke this harness.
+   - Resuming an existing `NOT STARTED` / `BLOCKED` task: update that same entry in place — do not duplicate it. Append your `git config user.name` to its `PIC` line if not already listed.
+   - Starting fresh work: add a new task entry at the top of `TASKS.md` (`PIC` from `git config user.name`, status `IN PROGRESS`). Every substantive request is work to track, even if the user does not say “task” or explicitly invoke this harness.
 4. **Run verification** (see [Verification](#verification)) to confirm the baseline is healthy. If it fails, fix that first before taking new scope.
 5. **Read relevant docs** for the task at hand (see [Docs](#docs)). Only read what the current task needs.
 
@@ -53,8 +53,9 @@ Only checks that exist in this project are listed. Do not run or invent lint / u
 
 - When resuming work, read `TASKS.md` for context from the previous session.
 - `TASKS.md` reflects real-time status — update Status the moment it changes (work starts → `IN PROGRESS`, a blocker appears → `BLOCKED`, work finishes → `DONE`), not only at session end.
-- When making **every** change or decision, update the current task entry in `TASKS.md` immediately — Progress table, Decisions, Blockers.
+- When making **every** change or decision, update the current task entry in `TASKS.md` immediately — Progress table (`Status | Sub-Task | PIC | Evidence`, statuses ⚪️ / 🟡 / 🔴 / ✅), Decisions, Blockers.
 - Before ending a session: run verification, confirm the final task status (`DONE` | `BLOCKED` | `IN PROGRESS` | `NOT STARTED`), and record blockers so the next session can resume from `TASKS.md` alone.
+- When a task is `DONE` **and** every Progress row is ✅, move the whole entry out of `TASKS.md` into `archived/tasks/<yyyy>/<mm>/<dd>/<hh.mm>-<task-name>.md` (`mkdir -p archived/tasks/<yyyy>/<mm>/<dd>` first). `TASKS.md` keeps only active work.
 - Task dates are WIB (UTC+7), format `Sun, 7 Apr 2026 13.00 WIB`:
 
   ```bash

@@ -1,6 +1,0 @@
-{
-  "name": "semantic-headings",
-  "scripts": {
-    "test": "node --test"
-  }
-}

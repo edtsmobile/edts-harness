@@ -119,15 +119,19 @@ function extractSubsection(taskBody, name) {
 }
 
 const CHECKLIST_ITEM_RE = /^\s*[-*]\s*\[[ xX]\]/m;
-const PROGRESS_TABLE_HEADER_RE = /\|\s*status\s*\|\s*task\s*\|\s*evidence\s*\|/i;
-const TABLE_DIVIDER_RE = /^\|[\s:-]+\|[\s:-]+\|[\s:-]+\|$/;
-const STATUS_SYMBOL_CELL_RE = /^(🟡|🔴|✅)$/u;
+const PROGRESS_TABLE_HEADER_RE = /\|\s*status\s*\|\s*sub-?task\s*\|\s*pic\s*\|\s*evidence\s*\|/i;
+const TABLE_DIVIDER_RE = /^\|(?:[\s:-]+\|){3,}$/;
+// ⚪️ may or may not carry the U+FE0F variation selector.
+const STATUS_SYMBOL_CELL_RE = /^(⚪️?|🟡|🔴|✅)$/u;
+const DONE_SYMBOL_CELL_RE = /^✅$/u;
+// All four sub-task icons documented somewhere in the TASKS.md header.
+const LEGEND_RE = /⚪[\s\S]{0,200}🟡[\s\S]{0,200}🔴[\s\S]{0,200}✅/u;
 
 function isEmptyOrNone(text) {
   return text.trim() === '' || /^none\.?$/i.test(text.trim());
 }
 
-// Data rows of a "Status | Task | Evidence" table: pipe rows excluding the header and divider.
+// Data rows of a "Status | Sub-Task | PIC | Evidence" table: pipe rows excluding the header and divider.
 function progressDataRows(text) {
   return text.split(/\r?\n/)
     .map((l) => l.trim())
@@ -146,12 +150,14 @@ function parseTasks(markdown) {
     if (section.level !== 2) continue;
     const body = sectionBodyWithChildren(markdown, section.heading);
     const statusMatch = body.match(/status[:*\s]*[:]?\s*(NOT STARTED|IN PROGRESS|DONE|BLOCKED)/i);
+    const picMatch = body.match(/^\s*-\s*\*\*PIC:?\*\*:?\s*(.+?)\s*$/im);
     const dateLine = body.split(/\r?\n/).find((l) => /date/i.test(l) && WIB_DATE_RE.test(l)) ?? '';
     const descriptionText = extractSubsection(body, 'Description');
     const progressText = extractSubsection(body, 'Progress');
     tasks.push({
       title: section.heading,
       status: statusMatch ? statusMatch[1].toUpperCase() : null,
+      pic: picMatch ? picMatch[1].trim() : null,
       dateText: dateLine.match(WIB_DATE_RE)?.[0] ?? null,
       date: parseWibDate(body),
       descriptionText,
@@ -186,6 +192,16 @@ function referencedDocPaths(agents) {
   return [...found].filter((p) => !/^https?:/.test(p) && !['AGENTS.md', 'CLAUDE.md', 'TASKS.md'].includes(p));
 }
 
+// Archived task files in <target>/archived/tasks/yyyy/mm/dd (history for tasks no longer in TASKS.md).
+async function countArchivedTasks(target) {
+  try {
+    const entries = await readdir(path.join(target, 'archived', 'tasks'), { recursive: true });
+    return entries.filter((e) => e.toLowerCase().endsWith('.md')).length;
+  } catch {
+    return 0;
+  }
+}
+
 // Detect a real docs folder in the target (used by the "if any" docs checks).
 async function detectDocsFolder(target) {
   for (const name of ['docs', 'doc', 'documentation']) {
@@ -203,7 +219,7 @@ function check(pass, label, detail, fix) {
   return { pass: Boolean(pass), label, detail: detail ?? '', fix: pass ? null : fix ?? null };
 }
 
-function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResults, docsFolder }) {
+function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResults, docsFolder, archivedCount }) {
   const sections = agents ? splitSections(agents) : [];
   const docsAvailable = Boolean(docsFolder) || docPathResults.length > 0;
   const startup = agents ? sectionWithChildren(sections, SECTION_PURPOSE_PATTERNS.startup) : null;
@@ -306,48 +322,78 @@ function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResul
     t.hasSection.progress && !isEmptyOrNone(t.progressText) && !PROGRESS_TABLE_HEADER_RE.test(t.progressText));
   const progressStatusNotSymbol = tasks.filter((t) =>
     progressDataRows(t.progressText).some((row) => !STATUS_SYMBOL_CELL_RE.test(firstCell(row))));
+  const missingPic = tasks.filter((t) => !t.pic);
+  // A DONE task whose sub-tasks are all ✅ belongs in archived/tasks/, not in TASKS.md.
+  const unarchived = tasks.filter((t) => {
+    if (t.status !== 'DONE') return false;
+    const rows = progressDataRows(t.progressText);
+    return rows.length > 0 && rows.every((row) => DONE_SYMBOL_CELL_RE.test(firstCell(row)));
+  });
+
+  // With every task archived, TASKS.md legitimately holds no entries: the per-task checks below have
+  // nothing to inspect and pass vacuously, as long as the archive actually has history.
+  const noActive = tasks.length === 0;
+  const vacuous = noActive && archivedCount > 0;
+  const nothingToCheck = archivedCount > 0 ? 'No active tasks; history is archived.' : 'No tasks to check.';
 
   const tasksCat = {
     id: 'tasks',
     name: 'TASKS.md Format',
     checks: [
-      check(tasks.length > 0, 'At least one task entry',
-        tasks.length > 0 ? `${tasks.length} task(s) found.` : 'No "## <task title>" entries found.',
-        'Add a task entry per session: "## Title" with Status, Date, Description, Progress, Decisions, Blockers.'),
-      check(tasks.length > 0 && tasks.every((t) => t.status && STATUSES.includes(t.status)), 'Every task has a valid status',
-        tasks.length === 0 ? 'No tasks to check.'
+      // An empty TASKS.md is healthy once its history lives in archived/tasks/.
+      check(tasks.length > 0 || archivedCount > 0, 'Task log has history (active or archived)',
+        tasks.length > 0 ? `${tasks.length} active task(s) found.`
+          : archivedCount > 0 ? `No active tasks; ${archivedCount} archived task file(s) in archived/tasks/.`
+          : 'No "## <task title>" entries in TASKS.md and no archived/tasks/ history.',
+        'Add a task entry per session: "## Title" with PIC, Status, Date, Description, Progress, Decisions, Blockers.'),
+      check(noActive ? vacuous : tasks.every((t) => t.status && STATUSES.includes(t.status)), 'Every task has a valid status',
+        noActive ? nothingToCheck
           : tasks.every((t) => t.status) ? 'All statuses are one of NOT STARTED | IN PROGRESS | DONE | BLOCKED.'
           : `Missing/invalid status on: ${tasks.filter((t) => !t.status).map((t) => `"${t.title}"`).join(', ')}.`,
         'Give every task a "- **Status:** <NOT STARTED | IN PROGRESS | DONE | BLOCKED>" line.'),
-      check(tasks.length > 0 && tasks.every((t) => t.date), 'Every task has a WIB-formatted date',
-        tasks.length === 0 ? 'No tasks to check.'
+      check(noActive ? vacuous : tasks.every((t) => t.date), 'Every task has a WIB-formatted date',
+        noActive ? nothingToCheck
           : tasks.every((t) => t.date) ? 'All dates match "Sun, 7 Apr 2026 13.00 WIB".'
           : `Missing/invalid date on: ${tasks.filter((t) => !t.date).map((t) => `"${t.title}"`).join(', ')}.`,
         'Use "- **Date:** Sun, 7 Apr 2026 13.00 WIB" (TZ=Asia/Jakarta date "+%a, %-d %b %Y %H.%M WIB").'),
-      check(tasks.length > 0 && sortedNewestFirst, 'Tasks sorted newest first',
-        tasks.length === 0 ? 'No tasks to check.'
+      check(noActive ? vacuous : sortedNewestFirst, 'Tasks sorted newest first',
+        noActive ? nothingToCheck
           : sortedNewestFirst ? 'Task dates are in descending order.' : 'Found an older task above a newer one.',
         'Reorder task entries so the most recent date is at the top.'),
-      check(allSections, 'Tasks have Description / Progress / Decisions / Blockers',
-        tasks.length === 0 ? 'No tasks to check.'
+      check(noActive ? vacuous : allSections, 'Tasks have Description / Progress / Decisions / Blockers',
+        noActive ? nothingToCheck
           : allSections ? 'All tasks carry the four subsections.'
           : `Incomplete subsections on: ${tasks.filter((t) => !(t.hasSection.description && t.hasSection.progress && t.hasSection.decisions && t.hasSection.blockers)).map((t) => `"${t.title}"`).join(', ')}.`,
         'Give every task the four "### Description/Progress/Decisions/Blockers" subsections (use "None" when empty).'),
-      check(tasks.length > 0 && descriptionChecklistViolations.length === 0, 'Description is not a checklist',
-        tasks.length === 0 ? 'No tasks to check.'
+      check(noActive ? vacuous : descriptionChecklistViolations.length === 0, 'Description is not a checklist',
+        noActive ? nothingToCheck
           : descriptionChecklistViolations.length === 0 ? 'No Description section uses "- [ ]" checkbox syntax.'
           : `Checklist syntax found in Description of: ${descriptionChecklistViolations.map((t) => `"${t.title}"`).join(', ')}.`,
         'Rewrite Description as a plain "-" list or prose — checkboxes/table rows belong in Progress, not Description.'),
-      check(tasks.length > 0 && progressNotTable.length === 0, 'Progress uses table format (Status | Task | Evidence)',
-        tasks.length === 0 ? 'No tasks to check.'
-          : progressNotTable.length === 0 ? 'Every non-empty Progress section is a "Status | Task | Evidence" table.'
+      check(noActive ? vacuous : progressNotTable.length === 0, 'Progress uses table format (Status | Sub-Task | PIC | Evidence)',
+        noActive ? nothingToCheck
+          : progressNotTable.length === 0 ? 'Every non-empty Progress section is a "Status | Sub-Task | PIC | Evidence" table.'
           : `Progress is not a table on: ${progressNotTable.map((t) => `"${t.title}"`).join(', ')}.`,
-        'Write Progress as a table with columns "Status | Task | Evidence" (or "None" when empty). When a row completes, flip only the Status cell and add Evidence — never reword the Task cell.'),
-      check(tasks.length > 0 && progressStatusNotSymbol.length === 0, 'Progress Status column uses 🟡/🔴/✅ symbols',
-        tasks.length === 0 ? 'No tasks to check.'
-          : progressStatusNotSymbol.length === 0 ? 'Every Progress row\'s Status cell is 🟡, 🔴, or ✅.'
+        'Write Progress as a table with columns "Status | Sub-Task | PIC | Evidence" (or "None" when empty). When a row completes, flip only the Status cell and fill PIC + Evidence — never reword the Sub-Task cell.'),
+      check(noActive ? vacuous : progressStatusNotSymbol.length === 0, 'Progress Status column uses ⚪️/🟡/🔴/✅ symbols',
+        noActive ? nothingToCheck
+          : progressStatusNotSymbol.length === 0 ? 'Every Progress row\'s Status cell is ⚪️, 🟡, 🔴, or ✅.'
           : `Non-symbol Status cell on: ${progressStatusNotSymbol.map((t) => `"${t.title}"`).join(', ')}.`,
-        'Write each Progress row\'s Status cell as exactly one symbol — 🟡 pending, 🔴 blocked, ✅ done — not free text or checkboxes.')
+        'Write each Progress row\'s Status cell as exactly one symbol — ⚪️ not started, 🟡 in progress, 🔴 blocked, ✅ done — not free text or checkboxes.'),
+      check(noActive ? vacuous : missingPic.length === 0, 'Every task has a PIC',
+        noActive ? nothingToCheck
+          : missingPic.length === 0 ? 'All tasks carry a "- **PIC:**" line.'
+          : `Missing PIC on: ${missingPic.map((t) => `"${t.title}"`).join(', ')}.`,
+        'Add "- **PIC:** <name>" above the Status line, auto-filled from `git config user.name` (comma-separated for multiple developers).'),
+      check(tasksRaw !== null && LEGEND_RE.test(tasksRaw ?? ''), 'Sub-task status legend present',
+        tasksRaw === null ? 'TASKS.md is missing.'
+          : LEGEND_RE.test(tasksRaw) ? 'Header documents ⚪️ / 🟡 / 🔴 / ✅.'
+          : 'No legend for the sub-task status icons in the TASKS.md header.',
+        'Add a legend to the TASKS.md header: ⚪️ Not Started, 🟡 In Progress, 🔴 Blocked, ✅ Done.'),
+      check(unarchived.length === 0, 'Completed tasks are archived',
+        unarchived.length === 0 ? 'No DONE task with all-✅ sub-tasks is left in TASKS.md.'
+          : `Should be archived: ${unarchived.map((t) => `"${t.title}"`).join(', ')}.`,
+        'Move each DONE task whose sub-tasks are all ✅ out of TASKS.md into archived/tasks/<yyyy>/<mm>/<dd>/<hh.mm>-<task-name>.md.')
     ]
   };
 
@@ -378,11 +424,12 @@ function buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResul
       check(agents !== null && agentsLines <= MAX_AGENTS_LINES, 'AGENTS.md stays concise',
         agents === null ? 'AGENTS.md missing.' : `${agentsLines} lines (limit ${MAX_AGENTS_LINES}).`,
         `Trim AGENTS.md below ${MAX_AGENTS_LINES} lines; move detail into docs/ and link to it.`),
-      check(ageDays !== null && ageDays <= FRESHNESS_DAYS, 'TASKS.md is fresh',
-        ageDays === null ? 'No parseable task date.' : `Newest task is ${ageDays} day(s) old (limit ${FRESHNESS_DAYS}).`,
+      check(noActive ? vacuous : ageDays !== null && ageDays <= FRESHNESS_DAYS, 'TASKS.md is fresh',
+        noActive ? nothingToCheck
+          : ageDays === null ? 'No parseable task date.' : `Newest task is ${ageDays} day(s) old (limit ${FRESHNESS_DAYS}).`,
         'Stale task log: add or close out a task entry so TASKS.md reflects current state.'),
       check(tasks.length === 0 || staleInProgress.length === 0, 'No stale IN PROGRESS tasks',
-        tasks.length === 0 ? 'No tasks to check.'
+        noActive ? nothingToCheck
           : staleInProgress.length === 0 ? 'Only the newest task (at most) is IN PROGRESS.'
           : `Older tasks still IN PROGRESS: ${staleInProgress.map((t) => `"${t.title}"`).join(', ')}.`,
         'Close older IN PROGRESS tasks as DONE or BLOCKED — one task = one session.')
@@ -508,7 +555,8 @@ const docPathResults = await Promise.all(referencedDocPaths(agents ?? '').map(as
 })));
 
 const docsFolder = await detectDocsFolder(target);
-const categories = buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResults, docsFolder });
+const archivedCount = await countArchivedTasks(target);
+const categories = buildCategories({ claude, agents, tasksRaw, tasks, target, docPathResults, docsFolder, archivedCount });
 const generatedAt = new Date().toLocaleString('en-GB', {
   timeZone: 'Asia/Jakarta', weekday: 'short', day: 'numeric', month: 'short',
   year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false

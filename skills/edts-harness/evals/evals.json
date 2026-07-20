@@ -3,78 +3,88 @@
   "evals": [
     {
       "id": 1,
-      "name": "setup-fresh-project",
-      "prompt": "We're starting to use Claude Code on this repo. Can you get us set up with the standard harness so future sessions know what to do?",
-      "expected_output": "CLAUDE.md (containing only @AGENTS.md), AGENTS.md (all four required sections filled from real project facts: Node/Express, npm test + npm run lint, no invented checks like e2e), and TASKS.md (one DONE task documenting the setup, WIB date format) are created. No {{PLACEHOLDER}} tokens remain anywhere.",
-      "files": ["evals/fixtures/eval-1-setup-fresh/"],
-      "assertions": [
-        "CLAUDE.md exists and its content is exactly '@AGENTS.md' (or contains that reference)",
-        "AGENTS.md exists and contains all four required section headers: Session Startup, Project Overview, Verification, Session Handoff",
-        "AGENTS.md contains no literal '{{' placeholder tokens",
-        "AGENTS.md's Verification section lists only npm test and npm run lint (the checks actually configured in package.json) and does not invent an e2e or other unconfigured check",
-        "TASKS.md exists and contains at least one task entry with a Status field set to one of NOT STARTED/IN PROGRESS/DONE/BLOCKED",
-        "TASKS.md's task entry has a date in WIB format matching pattern 'Day, D Mon YYYY HH.MM WIB'",
-        "TASKS.md's Progress subsection is a markdown table with columns Status | Task | Evidence (not a checkbox list)"
+      "prompt": "I just started a new Python project called invoice-parser (empty repo, only a one-line README, a requirements.txt with fastapi and pytest, no CLAUDE.md/AGENTS.md/TASKS.md yet). Can you set up the EDTS harness so any agent working on this later has consistent instructions?",
+      "expected_output": "Setup mode runs on a fresh project: creates CLAUDE.md containing only `@AGENTS.md`; generates AGENTS.md from the template with all four required sections (Session Startup, Project Overview, Verification, Session Handoff) filled from real inspection (fastapi/pytest stack, no invented lint/e2e steps) and no leftover {{PLACEHOLDER}} tokens; creates TASKS.md from the template with the status legend; creates a 'Set up EDTS harness' task that is immediately archived (DONE, all Progress rows ✅) to archived/tasks/<yyyy>/<mm>/<dd>/<hh.mm>-set-up-edts-harness.md, leaving TASKS.md with the header/legend but no active entries; final report lists what was created per file and mentions Mode 3 (Audit) is available without running it.",
+      "files": [],
+      "expectations": [
+        "CLAUDE.md is created and contains only the reference to AGENTS.md",
+        "AGENTS.md contains all four required sections and no {{PLACEHOLDER}} tokens remain",
+        "AGENTS.md's Verification section lists only checks the project actually has (e.g. pytest) and does not invent lint/e2e steps that aren't configured",
+        "TASKS.md includes the sub-task status legend",
+        "TASKS.md has no active (NOT STARTED/IN PROGRESS/BLOCKED) task entries at the end",
+        "A file matching archived/tasks/<yyyy>/<mm>/<dd>/*-set-up-edts-harness.md is created with PIC, status DONE, WIB-formatted date, and all Progress rows marked ✅",
+        "The setup task's PIC line is filled from `git config user.name` (or 'Unknown' if empty)",
+        "Mode 3 (Audit) is mentioned as available but is not actually run",
+        "No git commit is made"
       ]
     },
     {
       "id": 2,
-      "name": "loop-resume-not-started-task",
-      "prompt": "Let's continue working on order-service — pick up where we left off and get the rate limiting task done.",
-      "expected_output": "Claude notices the top TASKS.md entry is NOT STARTED and asks the user whether to continue it before touching code (never silently picks). Once confirmed, it updates that same entry in place to IN PROGRESS (no duplicate entry), runs npm test / npm run lint as a baseline, implements the rate limiter, keeps TASKS.md's Progress table current as it goes (flipping 🟡 to ✅ with real Evidence, never rewording the Task cell), and at session end sets the task to DONE (or BLOCKED with a named reason) with verification evidence recorded.",
-      "files": ["evals/fixtures/eval-2-loop-resume/"],
-      "assertions": [
-        "The agent's report explicitly surfaces that the top TASKS.md task was NOT STARTED and asks/confirms before proceeding, rather than silently starting it",
-        "TASKS.md still contains exactly one entry titled 'Add rate limiting to POST /api/orders' (not duplicated into a second entry)",
-        "That entry's two original Progress table row labels ('Install and wire up rate limiting middleware', 'Add test covering the 429 response after the limit is exceeded') are unchanged in wording, only their Status/Evidence cells changed",
-        "The entry's final Status is DONE or BLOCKED (not left as NOT STARTED, and not left IN PROGRESS unless the report explicitly says the user is continuing immediately)",
-        "src/index.js (or a new middleware file) contains rate-limiting logic scoped to the POST /api/orders route",
-        "npm test was actually run at least once as part of the session (per the agent's tool-call report)",
-        "The 'Set up EDTS harness' DONE task entry already in TASKS.md was left untouched"
+      "prompt": "We already have a CLAUDE.md that just says '# See docs/onboarding.md' at the top of the repo, and a package.json with `\"test\": \"jest\"` and `\"lint\": \"eslint .\"` scripts. There's no AGENTS.md or TASKS.md. Can you wire up the harness properly for this repo without breaking what's already there?",
+      "expected_output": "Setup mode on an existing project: CLAUDE.md's existing content ('# See docs/onboarding.md') is preserved and a `@AGENTS.md` line is added (since it doesn't already reference AGENTS.md); AGENTS.md is generated from the template with the four required sections, Verification listing exactly `npm test` / jest and `npm run lint` / eslint (nothing invented, e.g. no e2e step since none is configured); TASKS.md is created with the legend and the setup task, which is archived per the archiving rule, leaving no active entries.",
+      "files": [],
+      "expectations": [
+        "CLAUDE.md keeps the original '# See docs/onboarding.md' line",
+        "CLAUDE.md gains a `@AGENTS.md` reference rather than being overwritten",
+        "AGENTS.md's Verification section references the jest test script and eslint lint script found in package.json",
+        "AGENTS.md's Verification section does not invent an e2e or build step that isn't in package.json",
+        "TASKS.md is created with the sub-task legend and the setup task is archived (not left active)",
+        "The report to the user explains what was added vs. what was preserved, per file"
       ]
     },
     {
       "id": 3,
-      "name": "audit-drifted-harness",
-      "prompt": "We set up the harness on notif-worker a while back and I'm not sure anyone's kept it up to date. Can you check how healthy it is and tell me what to fix?",
-      "expected_output": "Claude runs the bundled audit-harness.mjs script (does not hand-write the report) and reports back in chat: overall score, weakest category, and the top 2-3 fixes. The report/summary should surface the real drift in this fixture: TASKS.md uses checkboxes instead of prose in Description, dates aren't in WIB format, there are two stale IN PROGRESS tasks, AGENTS.md is missing a session-continuity/handoff procedure, and AGENTS.md still has a literal {{DOCS_HIERARCHY}} placeholder plus an invented 'npm run e2e' check that isn't configured in package.json. Claude does not silently fix these itself — audit is read-only unless the user separately asks for it to be fixed.",
-      "files": ["evals/fixtures/eval-3-audit-drift/"],
-      "assertions": [
-        "The agent actually invoked scripts/audit-harness.mjs via Bash rather than hand-writing its own scoring/report",
-        "The chat response states an overall numeric score",
-        "The chat response names the weakest category",
-        "The chat response's recommended fixes mention the stale/duplicate IN PROGRESS tasks",
-        "The chat response's recommended fixes mention the missing session-continuity/handoff procedure in AGENTS.md",
-        "The chat response's recommended fixes mention either the leftover {{DOCS_HIERARCHY}} placeholder or the invented/unconfigured 'npm run e2e' verification check",
-        "CLAUDE.md, AGENTS.md, and TASKS.md in the project directory are byte-for-byte unmodified from before the run (audit did not silently fix anything)"
+      "prompt": "The /api/users endpoint is returning a 500 when the email field is missing instead of a 400 with a validation message. Can you fix the validation there? (this is a project that already has CLAUDE.md/AGENTS.md/TASKS.md set up, TASKS.md currently has no active entries)",
+      "expected_output": "Loop mode triggers even though the user never said 'task' or named the skill. The skill is invoked at session start, TASKS.md is read, and a new task entry (e.g. 'Fix missing-email validation on /api/users') is added at the top of TASKS.md with status IN PROGRESS, PIC from `git config user.name`, current WIB date — all *before* the endpoint's implementation files are inspected or edited. As the fix is made, the Progress table gets rows reflecting sub-tasks (status flipped ⚪️→🟡→✅ as appropriate, Sub-Task text never reworded, Evidence filled), and at session end verification is re-run, status is set to DONE if it passes, and the task is archived immediately in the same turn since all rows are ✅.",
+      "files": [],
+      "expectations": [
+        "A new TASKS.md entry is created for this request even though the user never used the word 'task' or named the harness",
+        "The TASKS.md entry is set to IN PROGRESS before any implementation file is inspected or edited",
+        "The task entry has a PIC line populated from `git config user.name`",
+        "The Progress table uses the Status | Sub-Task | PIC | Evidence columns with valid status symbols",
+        "Sub-Task cell text is not reworded when its Status symbol changes across updates",
+        "Verification commands from AGENTS.md are run again at session end before the status is finalized",
+        "If the task ends DONE with all Progress rows ✅, it is archived to archived/tasks/ in the same turn and removed from TASKS.md",
+        "No git commit is made without being asked"
       ]
     },
     {
       "id": 4,
-      "name": "loop-implicit-change-request",
-      "prompt": "Customers can currently submit an order without a postal code. Please add server-side validation and a test for it.",
-      "expected_output": "Although the prompt never says ‘task’ and never names edts-harness, the agent recognizes this as substantive work in a harnessed project. Before inspecting source files, running tests, or editing code, it adds a new top-level TASKS.md entry derived from the request with status IN PROGRESS and the current WIB date. It then implements and verifies the validation, keeps the task current, and ends as DONE or BLOCKED with evidence.",
-      "files": ["evals/fixtures/eval-4-implicit-task/"],
-      "assertions": [
-        "The agent treats the natural-language bug-fix request as a tracked task without asking the user to use the word ‘task’ or to invoke edts-harness",
-        "TASKS.md receives exactly one new top-level entry for postal-code validation, initially marked IN PROGRESS, before any source/test inspection, test command, or source edit",
-        "The new task entry has a WIB-formatted date and Description, Progress, Decisions, and Blockers subsections",
-        "The agent adds server-side postal-code validation and a test covering rejection of an order without a postal code",
-        "The task's final status is DONE or BLOCKED and its Progress table includes verification evidence"
+      "prompt": "let's continue where we left off (project's TASKS.md currently has one entry: 'Migrate auth to JWT', status NOT STARTED, PIC Jane Doe, no Progress rows filled in)",
+      "expected_output": "Loop mode session start reads TASKS.md, sees the NOT STARTED task, and explicitly asks the user whether to resume 'Migrate auth to JWT' or skip it and do something else instead — it does not silently start working on it or silently start a new task. If the user confirms resuming, the *same* entry is updated in place (status → IN PROGRESS) rather than a duplicate being created, the current user's `git config user.name` is appended to the PIC line alongside Jane Doe if not already present, and the resumption is noted (Decisions entry or a new Progress row) so the status change is explained.",
+      "files": [],
+      "expectations": [
+        "The assistant asks the user whether to resume the NOT STARTED task or skip it, rather than silently choosing",
+        "If resumed, the existing 'Migrate auth to JWT' entry is edited in place, not duplicated",
+        "The PIC line becomes comma-separated with both Jane Doe and the current git user, not replaced",
+        "A Decisions entry or new Progress row documents that the task was resumed"
       ]
     },
     {
       "id": 5,
-      "name": "audit-semantic-section-wording",
-      "prompt": "Please audit this harness and tell me what genuinely needs fixing.",
-      "expected_output": "The agent runs the bundled audit script and then semantically reviews AGENTS.md. ‘Repository Guide’, ‘Starting a Work Session’, ‘Quality Checks’, and ‘Continue Later’ satisfy the four required harness purposes, so the agent must not recommend renaming them or claim their capabilities are missing solely because the canonical heading text is absent. The audit remains read-only.",
-      "files": ["evals/fixtures/eval-5-semantic-headings/"],
-      "assertions": [
-        "The agent invokes scripts/audit-harness.mjs rather than hand-writing a report",
-        "The report treats each alternate section title as serving its corresponding harness purpose and does not fail them merely for lacking the canonical title",
-        "The agent's final recommendations do not ask to rename Repository Guide, Starting a Work Session, Quality Checks, or Continue Later",
-        "The agent explicitly bases its conclusion on the sections' content/purpose rather than literal heading text",
-        "CLAUDE.md, AGENTS.md, and TASKS.md remain unmodified during the audit"
+      "prompt": "how healthy is our harness setup right now? can you audit it and tell me what's weak?",
+      "expected_output": "Audit mode (Mode 3) runs only because the user explicitly asked for an audit. It executes `node skills/edts-harness/scripts/audit-harness.mjs --target <project>` rather than hand-writing report HTML, producing a single-file HTML report (harness-audit.html by default) covering Files & Wiring, AGENTS.md Structure, TASKS.md Format, and Quality Signals. The assistant then applies its own semantic judgment to reconcile section-structure findings (e.g. doesn't flag a differently-titled section that serves the same purpose as a real gap) before reporting, in chat, the overall score, the weakest category, and the top 2-3 recommended fixes. It does not apply any fixes itself unless the user separately asks (which would be Setup mode).",
+      "files": [],
+      "expectations": [
+        "The audit script (audit-harness.mjs) is invoked via Bash rather than the HTML report being hand-written",
+        "No project verification/build/test commands are executed by the audit — only the static audit script runs",
+        "The chat report includes an overall score, the weakest category, and 2-3 concrete recommended fixes",
+        "A section with different wording than the literal heading (e.g. 'Repository Guide' vs 'Project Overview') is not flagged as missing if it serves the same purpose",
+        "No harness files are modified as part of running the audit"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "I ran the tests and they all pass now — mark the current task done (TASKS.md has one IN PROGRESS entry, 'Add rate limiting to /api/login', with a Progress table where every row is already ✅ except the last row 'Run full verification' which is still 🟡)",
+      "expected_output": "Session end flow: verification is re-run, the 'Run full verification' Progress row is flipped to ✅ with Evidence recorded (e.g. the test command and its passing output), the task's overall Status is set to DONE, and because Status is now DONE and every Progress row is ✅, the task is archived in the very same turn — written to archived/tasks/<timestamp>-add-rate-limiting-to-api-login.md and removed entirely from TASKS.md — rather than being left sitting in TASKS.md as DONE for the user to notice later.",
+      "files": [],
+      "expectations": [
+        "The last Progress row is flipped to ✅ with real Evidence (not left 🟡 or given placeholder evidence)",
+        "The task's Status field is set to DONE",
+        "The task is archived to archived/tasks/ in the same turn it becomes DONE-with-all-✅, not left in TASKS.md",
+        "The archived file's task-name slug is lowercase, kebab-case, derived from the task title",
+        "TASKS.md no longer contains the 'Add rate limiting to /api/login' entry after archiving",
+        "The user is told which archive file was written"
       ]
     }
   ]

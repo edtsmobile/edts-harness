@@ -90,7 +90,7 @@ if (args.html) {
 if (args.json) {
   console.log(JSON.stringify({ target, overall, label, categories }, null, 2));
 } else {
-  console.log(`\nharness-kit audit — ${path.basename(target)}`);
+  console.log(`\nedts-harness audit — ${path.basename(target)}`);
   console.log(`${overall}/100  ${label}\n`);
 
   for (const cat of categories) {

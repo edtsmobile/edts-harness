@@ -10,7 +10,7 @@ import {
   findCycles,
   lineCount,
   hasSection
-} from '../skills/harness-kit/scripts/lib/parse.mjs';
+} from '../skills/edts-harness/scripts/lib/parse.mjs';
 
 test('splitSections keeps heading levels', () => {
   const s = splitSections('# A\nbody a\n\n## B\nbody b\n### C\nbody c');

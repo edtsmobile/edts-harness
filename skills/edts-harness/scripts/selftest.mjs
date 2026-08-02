@@ -15,7 +15,7 @@ function expect(condition, message) {
   if (!condition) failures.push(message);
 }
 
-const dir = await mkdtemp(path.join(tmpdir(), 'harness-kit-selftest-'));
+const dir = await mkdtemp(path.join(tmpdir(), 'edts-harness-selftest-'));
 
 try {
   await writeFile(

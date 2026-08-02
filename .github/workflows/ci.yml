@@ -24,12 +24,12 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      # harness-kit has zero runtime dependencies, so there is nothing to install.
+      # edts-harness has zero runtime dependencies, so there is nothing to install.
       - name: Unit and regression tests
         run: npm run test:unit
 
       - name: End-to-end selftest (generate a harness, then audit it)
-        run: node skills/harness-kit/scripts/selftest.mjs
+        run: node skills/edts-harness/scripts/selftest.mjs
 
       - name: Audit this repo's own harness
-        run: node skills/harness-kit/scripts/audit.mjs --target . --min-score 90
+        run: node skills/edts-harness/scripts/audit.mjs --target . --min-score 90

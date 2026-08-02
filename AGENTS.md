@@ -1,11 +1,11 @@
 # AGENTS.md
 
-harness-kit — a skill that generates and audits reliability harnesses for AI coding agents.
+edts-harness — a skill that generates and audits reliability harnesses for AI coding agents.
 Router for agent work. Facts live in the linked docs; this file is the map, not the manual.
 
 ## Session startup
 
-1. Load the `harness-kit` skill first, every session.
+1. Load the `edts-harness` skill first, every session.
 2. Read **your** state file — resolve it with:
    `echo "state/$(git config user.name | tr "[:upper:] " "[:lower:]-").md"`
    It's the only state file you read in full: active feature, last verify
@@ -18,7 +18,7 @@ Router for agent work. Facts live in the linked docs; this file is the map, not 
 ## Project overview
 
 - **Stack:** Node v24.15.0, npm
-- **Structure:** `skills/harness-kit/` holds SKILL.md, templates/, profiles/, scripts/ and
+- **Structure:** `skills/edts-harness/` holds SKILL.md, templates/, profiles/, scripts/ and
   references/. Scripts are thin CLIs over `scripts/lib/`.
 - **Docs:** `CONSTITUTION.md` (rules), `FEATURES.md` (scope), `JOURNAL.md` (lessons).
 

@@ -8,20 +8,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { runProbes, slugifyUser } from '../skills/harness-kit/scripts/lib/probe.mjs';
-import { runChecks } from '../skills/harness-kit/scripts/lib/checks.mjs';
-import { detectLegacy } from '../skills/harness-kit/scripts/lib/legacy.mjs';
-import iosProfile from '../skills/harness-kit/profiles/ios-xcode.mjs';
+import { runProbes, slugifyUser } from '../skills/edts-harness/scripts/lib/probe.mjs';
+import { runChecks } from '../skills/edts-harness/scripts/lib/checks.mjs';
+import { detectLegacy } from '../skills/edts-harness/scripts/lib/legacy.mjs';
+import iosProfile from '../skills/edts-harness/profiles/ios-xcode.mjs';
 import {
   detectKnowledgeGraphs,
   buildKnowledgeGraphsSection
-} from '../skills/harness-kit/scripts/lib/knowledge-graphs.mjs';
+} from '../skills/edts-harness/scripts/lib/knowledge-graphs.mjs';
 
 const SCRIPTS = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
   'skills',
-  'harness-kit',
+  'edts-harness',
   'scripts'
 );
 

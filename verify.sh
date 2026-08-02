@@ -1,5 +1,5 @@
 #!/bin/bash
-# Harness verification for harness-kit. Run from repo root.
+# Harness verification for edts-harness. Run from repo root.
 # Usage: ./verify.sh [build|test|lint|all]   (default: build)
 # Always ends with a machine-parseable line: HARNESS_VERIFY: PASS|FAIL
 set -eo pipefail

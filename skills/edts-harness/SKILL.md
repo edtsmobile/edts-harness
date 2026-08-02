@@ -1,16 +1,16 @@
 ---
-name: harness-kit
+name: edts-harness
 description: >-
   Generate, run, and audit a reliability harness for AI coding agents in any repo — frontend,
   backend, or mobile. Use when setting up a new or existing project for agent work, when
   running a work session with the harness loop (session start, verify, handoff, feature
-  tracking), or when auditing harness health. Triggers: "harness-kit", "setup harness",
+  tracking), or when auditing harness health. Triggers: "edts-harness", "setup harness",
   "create harness", "start session", "end session", "audit harness", or any work on
   AGENTS.md / CONSTITUTION.md / FEATURES.md / state files.
 license: MIT
 ---
 
-# harness-kit
+# edts-harness
 
 Scaffold and maintain the files that make a coding agent reliable across sessions: consistent
 startup, enforced scope, evidence before "done", and clean handoff.

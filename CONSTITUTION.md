@@ -1,4 +1,4 @@
-# Constitution — harness-kit
+# Constitution — edts-harness
 
 > **Binding.** This file owns every rule in the project. `AGENTS.md` describes *how to work*;
 > this file defines *what is always true*. On any conflict, this file wins.

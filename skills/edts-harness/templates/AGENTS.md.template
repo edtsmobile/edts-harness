@@ -5,7 +5,7 @@ Router for agent work. Facts live in the linked docs; this file is the map, not 
 
 ## Session startup
 
-1. Load the `harness-kit` skill first, every session.
+1. Load the `edts-harness` skill first, every session.
 2. Read **your** state file — resolve it with:
    `echo "state/$(git config user.name | tr "[:upper:] " "[:lower:]-").md"`
    It's the only state file you read in full: active feature, last verify

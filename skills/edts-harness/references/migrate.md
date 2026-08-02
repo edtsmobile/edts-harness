@@ -1,6 +1,6 @@
 # Migrate mode
 
-Move a repo from an existing harness onto harness-kit **without losing anything**.
+Move a repo from an existing harness onto edts-harness **without losing anything**.
 
 `create` refuses to write into a repo that already has a harness, because generating alongside
 one leaves two competing instruction files — and an agent loading `CLAUDE.md` follows the old

@@ -55,7 +55,7 @@ const force = Boolean(args.force);
 // the agent follows the old one — a silent, total failure.
 const legacy = await detectLegacy(target);
 if (legacy.hasLegacy && !args.migrate && !dryRun) {
-  console.log(`harness-kit — refusing to write in ${target}\n`);
+  console.log(`edts-harness — refusing to write in ${target}\n`);
   console.log(formatLegacyReport(legacy));
   console.log('  This repo already has a harness. Writing new files alongside it would leave');
   console.log('  two competing sets of instructions.\n');
@@ -193,7 +193,7 @@ if (legacy.hasLegacy) {
   console.log(formatLegacyReport(legacy));
 }
 
-console.log(`harness-kit — ${dryRun ? 'dry run' : 'created'} in ${target}`);
+console.log(`edts-harness — ${dryRun ? 'dry run' : 'created'} in ${target}`);
 console.log(`  stack:   ${profile.name} (${profile.id})`);
 console.log(`  profile: ${tier}`);
 console.log(`  author:  ${user}  ->  state/${userSlug}.md`);

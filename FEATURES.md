@@ -8,7 +8,7 @@
 
 | Epic | Progress | Active / open |
 |------|:--------:|---------------|
-| harness-kit v1 | 15/15 ✅ | — all closed |
+| harness-kit v1 | 16/16 ✅ | — all closed |
 
 ---
 
@@ -33,6 +33,7 @@
 | hk-012 | Regression tests, one per known bug | ✅ | Jovanes Jovanotti | hk-011 | [archive](archive/features/hk-012.md) |
 | hk-013 | CI on every push | ✅ | Jovanes Jovanotti | hk-012 | [archive](archive/features/hk-013.md) |
 | hk-014 | Conditional "Knowledge graphs" section — detect graphify / code-review-graph, omit when neither is installed | ✅ | Jovanes Jovanotti | hk-003 | `scripts/lib/knowledge-graphs.mjs`; `tests/regression.test.mjs` bug 7a/7b/7c; `SELFTEST: PASS` |
+| hk-015 | Knowledge graphs section claims only what was detected — gate the hook, gitignore and skills sentences on real signals | ✅ | Jovanes Jovanotti | hk-014 | `tests/regression.test.mjs` bug 8a/8b/8c/8d; 29/29 tests, `SELFTEST: PASS`, `HARNESS_VERIFY: PASS`; verified against real repo `twyne-ios` (PostToolUse yes / pre-commit no / graphify hooks no) |
 ---
 
 ## Shipped

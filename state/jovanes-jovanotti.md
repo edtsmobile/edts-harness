@@ -9,18 +9,33 @@
 
 - **Objective:** Ship harness-kit v1 — generator, audit, and the repo governing itself.
 - **Active feature:** none — every feature closed.
-- **Status:** ✅ 15/15 done. hk-014 (conditional Knowledge graphs section) just landed.
-- **Last verify:** `npm test` → 25/25 passing, `SELFTEST: PASS` (2026-07-24).
+- **Status:** ✅ 16/16 done. hk-015 (Knowledge graphs claims match detected signals) just landed.
+- **Last verify:** `./verify.sh test` → 29/29 passing, `SELFTEST: PASS`,
+  `HARNESS_VERIFY: PASS (test)` (2026-08-12).
 
 ## Next step
 
-Watch the first CI run — it is the first time any of this has executed on Linux, so a failure
-there is a real finding, not noise. After that the useful work is other people's repos: a
-second person migrating one is far stronger evidence than another pass by the author.
+Two open threads, neither started:
+
+1. **Uncommitted conditional-lint work** (`profiles/*.mjs`, `verify.sh.template`, `create.mjs`)
+   is still in the working tree from an earlier session — LINT_WATCH fingerprinting. It has no
+   `FEATURES.md` row. Either open one and close it properly, or revert it.
+2. **twyne-ios cleanup** (user's repo, not this one): `.mcp.json` `cwd` points at
+   `GitHub/twyne-ios`, but the repo actually lives at `GitHub/Twyne/twyne-ios` — that path does
+   not exist, so code-review-graph's server has been aimed at nothing. No git hooks installed
+   either; graphify last built 2026-07-26 while all 146 Swift files changed since. User said
+   they'd check it themselves.
 
 ## Parked
 
-- None.
+- **Install a graph tool on `edts-klikidm-ios`** (1,577 Swift files / 301k lines, currently
+  zero graph tooling, `AGENTS.md` is 3 lines). Recommended graphify. Blocked on confirming
+  whether a full build ships office source to an API.
+
+## Notes
+
+- `FEATURES.md` epic count read `15/15` while only 14 rows existed; corrected to `16/16`
+  alongside hk-015. Worth a glance if the count drifts again.
 
 ## In flight elsewhere
 
@@ -42,5 +57,8 @@ second person migrating one is far stronger evidence than another pass by the au
 | `templates/AGENTS.md.template` | Added `{{KNOWLEDGE_GRAPHS_SECTION}}` placeholder | hk-014 |
 | `tests/regression.test.mjs` | Bug 7a/7b/7c — detection + section + create.mjs integration | hk-014 |
 | `references/create.md`, `FEATURES.md` | Documented behavior, closed hk-014 | hk-014 |
+| `scripts/lib/knowledge-graphs.mjs` | Detector returns which signals fired; prose gated on them | hk-015 |
+| `tests/regression.test.mjs` | Bug 8a/8b/8c/8d — bare install, wired install, bad JSON, ignore-rule spellings | hk-015 |
+| `references/create.md`, `FEATURES.md` | Documented claim-only-what-was-detected, closed hk-015 | hk-015 |
 
 _Ground truth: run `git diff --stat` to confirm this table matches reality._

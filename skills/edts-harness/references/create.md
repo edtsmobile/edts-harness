@@ -36,6 +36,14 @@ and git hook markers) and writes a section documenting only the tool(s) actually
 neither is installed, the section — and its heading — is omitted entirely rather than left as
 a dangling reference. See `scripts/lib/knowledge-graphs.mjs`.
 
+Detection is OR-based — any one signal means "installed" — so the section claims only the
+integrations it actually observed, never the whole install. Hooks (`post-commit`,
+`pre-commit`, `PostToolUse` in `.claude/settings.json`), the `graphify-out/` ignore rule, and
+each of the four `code-review-graph` skills are checked separately. Where one is missing the
+prose says so and gives the fix, because a graph the agent believes is self-updating but isn't
+returns confidently wrong answers — worse than no graph. Unreadable or malformed
+`.claude/settings.json` counts as "not wired", the conservative direction.
+
 ## Rules
 
 - **Never invent a check.** If the profile's verify step needs an npm script that doesn't

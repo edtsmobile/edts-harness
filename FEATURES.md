@@ -8,7 +8,7 @@
 
 | Epic | Progress | Active / open |
 |------|:--------:|---------------|
-| harness-kit v1 | 16/16 ✅ | — all closed |
+| harness-kit v1 | 16/17 | hk-016 (audit false positive) |
 
 ---
 
@@ -34,6 +34,38 @@
 | hk-013 | CI on every push | ✅ | Jovanes Jovanotti | hk-012 | [archive](archive/features/hk-013.md) |
 | hk-014 | Conditional "Knowledge graphs" section — detect graphify / code-review-graph, omit when neither is installed | ✅ | Jovanes Jovanotti | hk-003 | `scripts/lib/knowledge-graphs.mjs`; `tests/regression.test.mjs` bug 7a/7b/7c; `SELFTEST: PASS` |
 | hk-015 | Knowledge graphs section claims only what was detected — gate the hook, gitignore and skills sentences on real signals | ✅ | Jovanes Jovanotti | hk-014 | `tests/regression.test.mjs` bug 8a/8b/8c/8d; 29/29 tests, `SELFTEST: PASS`, `HARNESS_VERIFY: PASS`; verified against real repo `twyne-ios` (PostToolUse yes / pre-commit no / graphify hooks no) |
+| hk-016 | Placeholder check ignores a placeholder *named* in prose — a doc row citing `` `{{FOO}}` `` in backticks is not a leftover | 🟡 | — | hk-004 | — |
+### hk-016 · Placeholder check false-positives on a placeholder named in prose
+
+- **Status:** 🟡 not started · **Depends on:** hk-004
+
+**Symptom.** `audit.mjs --target .` on this repo reports:
+
+```
+Drift & quality  3/4  (75%)
+  FAIL  No template placeholders left
+        Found: {{KNOWLEDGE_GRAPHS_SECTION}}.
+```
+
+No harness file has an unfilled placeholder. `state/jovanes-jovanotti.md` merely *documents*
+one in its Changes table, in backticks: ``Added `{{KNOWLEDGE_GRAPHS_SECTION}}` placeholder``.
+
+**Cause.** `driftCategory` (`scripts/lib/checks.mjs:205`) concatenates `AGENTS.md`,
+`CONSTITUTION.md`, `FEATURES.md` and every state file, then matches `PLACEHOLDER` against the
+blob. The regex can't tell a live token from a token being named as prose. Templates are *not*
+scanned — this is purely a state-file false positive.
+
+**Why it matters.** CI gates on `--min-score 90`; the repo scores 97, so a real `FAIL` is
+printed and swallowed on every run. Anyone reading the log learns the audit cries wolf, which
+is exactly the habit the check exists to prevent. It has been firing since hk-014.
+
+**Done when.** A placeholder inside inline code (`` `{{FOO}}` ``) or a fenced block is not
+counted as a leftover; a genuinely unfilled one still fails. Regression test pins both
+directions, and `audit.mjs --target .` reports 4/4 on Drift & quality.
+
+**Watch out.** Don't fix it by excluding state files from the scan — a real unfilled
+placeholder in a state file should still fail. The distinction is quoting, not location.
+
 ---
 
 ## Shipped

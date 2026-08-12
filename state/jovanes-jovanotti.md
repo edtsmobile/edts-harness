@@ -26,6 +26,11 @@ Two open threads, neither started:
    either; graphify last built 2026-07-26 while all 146 Swift files changed since. User said
    they'd check it themselves.
 
+3. **hk-016 is open and unassigned** — audit's placeholder check false-positives on a
+   placeholder *named* in prose (this state file's own Changes table triggers it). Detail and
+   repro are in `FEATURES.md`. Firing on every CI run since hk-014, swallowed by
+   `--min-score 90`.
+
 ## Parked
 
 - **Install a graph tool on `edts-klikidm-ios`** (1,577 Swift files / 301k lines, currently

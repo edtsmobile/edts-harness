@@ -304,3 +304,116 @@ test('bug 7c: create.mjs writes the section into AGENTS.md only when a tool is d
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+// ── Bug 8 ─────────────────────────────────────────────────────────────────────
+// Detection is OR-based, but the generated prose asserted every integration
+// unconditionally: that git hooks auto-rebuild the graph, that `graphify-out/`
+// is gitignored, and that four code-review-graph skills are installed. A real
+// repo (twyne-ios) tripped all three — detected via `graphify-out/` and
+// `.mcp.json` with no hooks at all, so AGENTS.md told the agent a two-week-stale
+// graph refreshed itself. Claim only what was observed.
+test('bug 8a: a bare install claims no hooks, no gitignore rule, no skills', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'hk-bug8a-'));
+  try {
+    await mkdir(path.join(dir, 'graphify-out'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.mcp.json'),
+      JSON.stringify({ mcpServers: { 'code-review-graph': { command: 'uvx' } } })
+    );
+
+    const detected = detectKnowledgeGraphs(dir);
+    assert.equal(detected.graphify, true, 'graphify-out/ still means installed');
+    assert.equal(detected.codeReviewGraph, true, '.mcp.json still means installed');
+    assert.equal(detected.graphifyHook, false);
+    assert.equal(detected.graphifyIgnored, false);
+    assert.equal(detected.crgPostToolUse, false);
+    assert.equal(detected.crgPreCommit, false);
+    assert.deepEqual(detected.crgSkills, []);
+
+    const section = buildKnowledgeGraphsSection(detected, dir, 'standard');
+    assert.doesNotMatch(section, /Auto-rebuilds on/, 'must not claim hooks that do not exist');
+    assert.doesNotMatch(section, /no manual re-sync needed/);
+    assert.doesNotMatch(section, /is gitignored/, 'must not claim an ignore rule that is absent');
+    assert.doesNotMatch(section, /packaged skills/, 'must not point at uninstalled skills');
+    assert.match(section, /No graphify git hooks were detected/);
+    assert.match(section, /no auto-update hook was detected/);
+    assert.match(section, /not\*\* in `\.gitignore`/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('bug 8b: a fully wired install keeps every claim', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'hk-bug8b-'));
+  try {
+    await mkdir(path.join(dir, 'graphify-out'), { recursive: true });
+    await mkdir(path.join(dir, '.git', 'hooks'), { recursive: true });
+    await writeFile(path.join(dir, '.git', 'hooks', 'post-commit'), '# graphify-hook-start\n');
+    await writeFile(path.join(dir, '.git', 'hooks', 'pre-commit'), '# Installed by code-review-graph\n');
+    await writeFile(path.join(dir, '.gitignore'), 'node_modules/\ngraphify-out/\n');
+    await mkdir(path.join(dir, '.claude'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.claude', 'settings.json'),
+      JSON.stringify({
+        hooks: {
+          PostToolUse: [
+            { matcher: 'Edit|Write', hooks: [{ type: 'command', command: 'code-review-graph update' }] }
+          ]
+        }
+      })
+    );
+    for (const skill of ['debug-issue', 'explore-codebase', 'refactor-safely', 'review-changes']) {
+      await mkdir(path.join(dir, '.claude', 'skills', skill), { recursive: true });
+      await writeFile(path.join(dir, '.claude', 'skills', skill, 'SKILL.md'), '# skill\n');
+    }
+
+    const detected = detectKnowledgeGraphs(dir);
+    assert.equal(detected.graphifyHook, true);
+    assert.equal(detected.graphifyIgnored, true);
+    assert.equal(detected.crgPostToolUse, true);
+    assert.equal(detected.crgPreCommit, true);
+    assert.equal(detected.crgSkills.length, 4);
+
+    const section = buildKnowledgeGraphsSection(detected, dir, 'standard');
+    assert.match(section, /Auto-rebuilds on `git commit`/);
+    assert.match(section, /no manual re-sync needed/);
+    assert.match(section, /`graphify-out\/` is gitignored/);
+    assert.match(section, /Prefer the packaged skills/);
+    assert.match(section, /`debug-issue`/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('bug 8c: a malformed .claude/settings.json is not read as a working hook', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'hk-bug8c-'));
+  try {
+    await mkdir(path.join(dir, '.code-review-graph'), { recursive: true });
+    await mkdir(path.join(dir, '.claude'), { recursive: true });
+    // Mentions the tool, but is not valid JSON — a substring check would pass.
+    await writeFile(
+      path.join(dir, '.claude', 'settings.json'),
+      '{ "hooks": { "PostToolUse": [ code-review-graph update'
+    );
+
+    const detected = detectKnowledgeGraphs(dir);
+    assert.equal(detected.codeReviewGraph, true);
+    assert.equal(detected.crgPostToolUse, false, 'unparseable settings must not count as wired');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('bug 8d: a commented-out gitignore rule does not count', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'hk-bug8d-'));
+  try {
+    await mkdir(path.join(dir, 'graphify-out'), { recursive: true });
+    await writeFile(path.join(dir, '.gitignore'), '# graphify-out/\nbuild/\n');
+    assert.equal(detectKnowledgeGraphs(dir).graphifyIgnored, false);
+
+    await writeFile(path.join(dir, '.gitignore'), '/graphify-out\n');
+    assert.equal(detectKnowledgeGraphs(dir).graphifyIgnored, true, 'leading slash is the same rule');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -9,8 +9,8 @@
 
 - **Objective:** Ship harness-kit v1 — generator, audit, and the repo governing itself.
 - **Active feature:** none.
-- **Status:** ✅ 17/18 done. hk-017 (conditional lint) closed, **uncommitted** on branch
-  `phase-12/conditional-lint`.
+- **Status:** ✅ 17/18 done. hk-017 (conditional lint) closed and committed on branch
+  `phase-12/conditional-lint`; not pushed yet.
 - **Last verify:** `./verify.sh test` → 40/40 passing, `SELFTEST: PASS`,
   `HARNESS_VERIFY: PASS (test)` (2026-12-28).
 
@@ -18,8 +18,7 @@
 
 Three open threads:
 
-1. **Commit hk-017** on `phase-12/conditional-lint` (message prefix `hk-017:`), then merge to
-   `main`. Watch CI: the generated script has not been run on Linux yet.
+1. **Push `phase-12/conditional-lint`** and open a PR to `main`. Watch CI: the generated script has not been run on Linux yet.
 2. **twyne-ios cleanup** (user's repo, not this one): `.mcp.json` `cwd` points at
    `GitHub/twyne-ios`, but the repo actually lives at `GitHub/Twyne/twyne-ios` — that path does
    not exist, so code-review-graph's server has been aimed at nothing. No git hooks installed

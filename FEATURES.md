@@ -8,7 +8,7 @@
 
 | Epic | Progress | Active / open |
 |------|:--------:|---------------|
-| harness-kit v1 | 16/17 | hk-016 (audit false positive) |
+| harness-kit v1 | 17/18 | hk-016 (audit false positive) |
 
 ---
 
@@ -35,6 +35,8 @@
 | hk-014 | Conditional "Knowledge graphs" section — detect graphify / code-review-graph, omit when neither is installed | ✅ | Jovanes Jovanotti | hk-003 | `scripts/lib/knowledge-graphs.mjs`; `tests/regression.test.mjs` bug 7a/7b/7c; `SELFTEST: PASS` |
 | hk-015 | Knowledge graphs section claims only what was detected — gate the hook, gitignore and skills sentences on real signals | ✅ | Jovanes Jovanotti | hk-014 | `tests/regression.test.mjs` bug 8a/8b/8c/8d; 29/29 tests, `SELFTEST: PASS`, `HARNESS_VERIFY: PASS`; verified against real repo `twyne-ios` (PostToolUse yes / pre-commit no / graphify hooks no) |
 | hk-016 | Placeholder check ignores a placeholder *named* in prose — a doc row citing `` `{{FOO}}` `` in backticks is not a leftover | 🟡 | — | hk-004 | — |
+| hk-017 | Generated `verify.sh` skips lint when no lint-relevant file changed since the last passing run | ✅ | Jovanes Jovanotti | hk-003 | [archive](archive/features/hk-017.md) |
+
 ### hk-016 · Placeholder check false-positives on a placeholder named in prose
 
 - **Status:** 🟡 not started · **Depends on:** hk-004

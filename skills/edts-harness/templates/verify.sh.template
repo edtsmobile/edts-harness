@@ -16,8 +16,45 @@ run_test() {
 {{TEST_BLOCK}}
 }
 
+# Lint is slow and its result depends only on the files below, so it is skipped
+# when none of them changed since the last run that passed. Whenever that cannot
+# be established (first run, no git, nothing matched) lint simply runs.
+LINT_WATCH=({{LINT_WATCH_GLOB}})
+
+lint_files() {
+  git ls-files -z --cached --others --exclude-standard -- verify.sh "${LINT_WATCH[@]}" 2>/dev/null
+}
+
+# Hashes names as well as contents, so renames and deletions count as changes.
+# Prints nothing when there is no reliable basis for skipping.
+lint_fingerprint() {
+  local hasher
+  [ "${#LINT_WATCH[@]}" -gt 0 ] || return 0
+  hasher="$(command -v shasum || command -v sha256sum)" || return 0
+  [ "$(lint_files | wc -c)" -gt 0 ] || return 0
+  # A tracked file deleted from disk makes the hasher exit non-zero; its absence
+  # from the output is exactly the change we want to see, so that is not an error.
+  { lint_files | xargs -0 "$hasher" 2>/dev/null || true; } \
+    | LC_ALL=C sort -u | git hash-object --stdin
+}
+
 run_lint() {
+  local current marker=""
+  current="$(lint_fingerprint)" || current=""
+  if [ -n "$current" ]; then
+    # Lives inside .git: never committed, nothing to add to .gitignore.
+    marker="$(git rev-parse --git-path harness-lint-fingerprint)"
+    if [ "$(cat "$marker" 2>/dev/null)" = "$current" ]; then
+      echo "Lint: no relevant files changed since the last passing run — skipping."
+      echo "      To force a run: rm \"$marker\""
+      return 0
+    fi
+  fi
 {{LINT_BLOCK}}
+  # Reached only if lint passed. Failing to save just means it runs next time.
+  if [ -n "$current" ]; then
+    echo "$current" 2>/dev/null > "$marker" || true
+  fi
 }
 
 case "$MODE" in

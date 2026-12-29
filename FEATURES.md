@@ -8,7 +8,7 @@
 
 | Epic | Progress | Active / open |
 |------|:--------:|---------------|
-| harness-kit v1 | 18/18 | — |
+| harness-kit v1 | 19/19 | — |
 
 ---
 
@@ -36,6 +36,7 @@
 | hk-015 | Knowledge graphs section claims only what was detected — gate the hook, gitignore and skills sentences on real signals | ✅ | Jovanes Jovanotti | hk-014 | `tests/regression.test.mjs` bug 8a/8b/8c/8d; 29/29 tests, `SELFTEST: PASS`, `HARNESS_VERIFY: PASS`; verified against real repo `twyne-ios` (PostToolUse yes / pre-commit no / graphify hooks no) |
 | hk-016 | Placeholder check ignores a placeholder *named* in prose — a doc row citing `` `{{FOO}}` `` in backticks is not a leftover | ✅ | Jovanes Jovanotti | hk-004 | [archive](archive/features/hk-016.md) |
 | hk-017 | Generated `verify.sh` skips lint when no lint-relevant file changed since the last passing run | ✅ | Jovanes Jovanotti | hk-003 | [archive](archive/features/hk-017.md) |
+| hk-018 | State freshness check ignores merge commits and teammates' commits | ✅ | Jovanes Jovanotti | hk-010 | [archive](archive/features/hk-018.md) |
 
 ---
 

@@ -9,15 +9,16 @@
 
 - **Objective:** Ship harness-kit v1 — generator, audit, and the repo governing itself.
 - **Active feature:** none.
-- **Status:** ✅ 18/18 done and merged to `main`: hk-017 (PR 2) and hk-016 (PR 3), 2026-12-29.
-- **Last verify:** `./verify.sh test` → 45/45 passing, `SELFTEST: PASS`,
-  `HARNESS_VERIFY: PASS (test)` (2026-12-28). Tests and selftest re-run on merged `main` 2026-12-29.
+- **Status:** ✅ 19/19 done. hk-018 (false stale-state warning) closed on `phase-15/state-freshness`,
+  pushed, not merged yet. Everything before it is merged to `main`.
+- **Last verify:** `./verify.sh test` → 51/51 passing, `SELFTEST: PASS`,
+  `HARNESS_VERIFY: PASS (test)` (2026-12-29).
 
 ## Next step
 
 Two open threads:
 
-1. **No feature is open.** Pick the next scope with the user and add it to `FEATURES.md` first.
+1. **Merge `phase-15/state-freshness`** to `main` through a PR. After that no feature is open.
    Pushing: git's saved login (`Jovanes-Jovanotti`) is read-only here; `Jovanotti-Dev` can write.
 2. **twyne-ios cleanup** (user's repo, not this one): `.mcp.json` `cwd` points at
    `GitHub/twyne-ios`, but the repo actually lives at `GitHub/Twyne/twyne-ios` — that path does
@@ -68,5 +69,9 @@ Two open threads:
 | `scripts/lib/checks.mjs`, `scripts/lib/render.mjs` | Check uses it per file; exported `TEMPLATES_DIR` | hk-016 |
 | `tests/regression.test.mjs` | Bug 9a–9e — named, live, malformed quoting, raw templates | hk-016 |
 | `FEATURES.md`, `archive/features/hk-016.md` | Closed and rotated hk-016 | hk-016 |
+| `scripts/lib/freshness.mjs` | New — last state commit vs the owner's own later non-merge commits | hk-018 |
+| `scripts/audit.mjs`, `scripts/lib/checks.mjs` | Use it; reworded the check | hk-018 |
+| `tests/freshness.test.mjs`, `tests/regression.test.mjs` | 6 new tests; bug 3 adapted to the new input | hk-018 |
+| `FEATURES.md`, `archive/features/hk-018.md` | Logged and closed hk-018 | hk-018 |
 
 _Ground truth: run `git diff --stat` to confirm this table matches reality._

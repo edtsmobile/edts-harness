@@ -9,8 +9,7 @@
 
 - **Objective:** Ship harness-kit v1 — generator, audit, and the repo governing itself.
 - **Active feature:** none.
-- **Status:** ✅ 19/19 done. hk-018 (false stale-state warning) closed on `phase-15/state-freshness`,
-  pushed, not merged yet. Everything before it is merged to `main`.
+- **Status:** ✅ 19/19 done and merged to `main`. Last in: hk-018 (PR 5), 2026-12-29.
 - **Last verify:** `./verify.sh test` → 51/51 passing, `SELFTEST: PASS`,
   `HARNESS_VERIFY: PASS (test)` (2026-12-29).
 
@@ -18,7 +17,7 @@
 
 Two open threads:
 
-1. **Merge `phase-15/state-freshness`** to `main` through a PR. After that no feature is open.
+1. **No feature is open.** Pick the next scope with the user and add it to `FEATURES.md` first.
    Pushing: git's saved login (`Jovanes-Jovanotti`) is read-only here; `Jovanotti-Dev` can write.
 2. **twyne-ios cleanup** (user's repo, not this one): `.mcp.json` `cwd` points at
    `GitHub/twyne-ios`, but the repo actually lives at `GitHub/Twyne/twyne-ios` — that path does

@@ -6,9 +6,9 @@ import {
   parseFeatures,
   findCycles,
   lineCount,
-  PLACEHOLDER,
   STATUS
 } from './parse.mjs';
+import { findLeftoverPlaceholders } from './placeholders.mjs';
 
 export const CAPS = { agents: 80, state: 100 };
 
@@ -202,10 +202,14 @@ function featuresCategory({ files, target }) {
 // ---------- Drift & quality ----------
 function driftCategory({ files, target, featuresModel, newestCommit, stateCommitDates }) {
   const { agents, constitution, features, stateFiles } = files;
-  const all = [agents, constitution, features, ...stateFiles.map((s) => s.content)]
-    .filter(Boolean)
-    .join('\n');
-  const leftovers = [...new Set([...all.matchAll(PLACEHOLDER)].map((m) => m[0]))];
+  // Per file, not joined: an unclosed code fence must not hide the next file.
+  const leftovers = [
+    ...new Set(
+      [agents, constitution, features, ...stateFiles.map((s) => s.content)]
+        .filter(Boolean)
+        .flatMap(findLeftoverPlaceholders)
+    )
+  ];
 
   const oversized = stateFiles.filter((s) => lineCount(s.content) > CAPS.state);
   const ids = new Set((featuresModel?.allRows ?? []).map((r) => r.id));
@@ -231,7 +235,7 @@ function driftCategory({ files, target, featuresModel, newestCommit, stateCommit
     name: 'Drift & quality',
     checks: [
       check(leftovers.length === 0, 'No template placeholders left',
-        leftovers.length === 0 ? 'No {{...}} tokens.' : `Found: ${leftovers.join(', ')}.`,
+        leftovers.length === 0 ? 'No unfilled {{...}} tokens.' : `Found: ${leftovers.join(', ')}.`,
         'Replace every placeholder — a leftover ships a harness that lies about what it checks.'),
       check(oversized.length === 0, 'State files stay under cap',
         oversized.length === 0

@@ -417,3 +417,79 @@ test('bug 8d: a commented-out gitignore rule does not count', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+// ── Bug 9 ─────────────────────────────────────────────────────────────────────
+// The placeholder check failed on any {{TOKEN}}, including one merely named in
+// prose, so this repo's own audit cried wolf on every CI run. Quoting alone is
+// not enough to excuse a token: the templates put real ones in backticks and
+// fences too (`{{VERIFY_PRIMARY}}`), and those must still be caught.
+const placeholderCheck = (files) =>
+  runChecks(baseCtx({ files }))
+    .find((c) => c.id === 'drift')
+    .checks.find((c) => /placeholders left/i.test(c.label));
+const stateWith = (content) => ({ stateFiles: [{ name: 's.md', rel: 'state/s.md', content }] });
+
+test('bug 9a: a placeholder named in inline code or a fence is not a leftover', () => {
+  for (const text of [
+    '| `x.md` | Added `{{VERIFY_PRIMARY}}` placeholder | hk-014 |',
+    'a row citing `` `{{FOO}}` `` in backticks',
+    '```\nFAIL  Found: {{VERIFY_COMMANDS}}.\n```',
+    '~~~text\nFound: {{FOO}}\n~~~'
+  ]) {
+    const check = placeholderCheck(stateWith(text));
+    assert.equal(check.pass, true, `${text}\n${check.detail}`);
+  }
+});
+
+test('bug 9b: a bare placeholder is still a leftover, in any harness file', () => {
+  const text = 'quoted `{{QUOTED}}` but live {{LIVE}}';
+  for (const files of [
+    stateWith(text),
+    { agents: text },
+    { constitution: text },
+    { features: text }
+  ]) {
+    const check = placeholderCheck(files);
+    assert.equal(check.pass, false);
+    assert.match(check.detail, /\{\{LIVE\}\}/);
+    assert.doesNotMatch(check.detail, /QUOTED/);
+  }
+});
+
+test('bug 9c: malformed quoting never hides a leftover', () => {
+  assert.equal(placeholderCheck(stateWith('```\ncode\n\n{{LIVE}}')).pass, false, 'unclosed fence');
+  assert.equal(placeholderCheck(stateWith('stray ` then {{LIVE}}')).pass, false, 'stray backtick');
+  // An unclosed fence in one file must not swallow the next file.
+  assert.equal(
+    placeholderCheck({ agents: '```\nx', ...stateWith('{{LIVE}}\n```') }).pass,
+    false,
+    'fences do not span files'
+  );
+});
+
+test('bug 9d: every placeholder in an unfilled template is caught, quoted or not', async () => {
+  const templates = path.join(SCRIPTS, '..', 'templates');
+  for (const [name, asFiles] of [
+    ['AGENTS.md.template', (t) => ({ agents: t })],
+    ['CONSTITUTION.md.template', (t) => ({ constitution: t })],
+    ['FEATURES.md.template', (t) => ({ features: t })],
+    ['state.md.template', stateWith]
+  ]) {
+    const raw = await readFile(path.join(templates, name), 'utf8');
+    const tokens = new Set(raw.match(/\{\{[A-Za-z0-9_]+\}\}/g));
+    assert.ok(tokens.size > 0, name);
+    const { detail } = placeholderCheck(asFiles(raw));
+    for (const t of tokens) assert.ok(detail.includes(t), `${name}: ${t} was missed`);
+  }
+});
+
+test('bug 9e: one unfilled quoted placeholder is caught when its line is otherwise filled', () => {
+  const check = placeholderCheck({
+    agents: '4. Run `{{VERIFY_PRIMARY}}` to confirm a clean baseline before editing.'
+  });
+  assert.equal(check.pass, false);
+  const branches = placeholderCheck({
+    constitution: '- Base branch for PRs: `main`. Feature branches: `{{BRANCH_PATTERN}}`.'
+  });
+  assert.equal(branches.pass, false);
+});

@@ -75,6 +75,7 @@ export default {
   probe:   { key: 'shell command', slow: { cmd: '...', timeout: 120_000 } },
   verify:  { build: '  cmd || fail "build"',
              test:  { requiresScript: 'test', block: '  {{pmRun}} test || fail "test"' } },
+  lintWatch: ['*.ext', '*.lintconfig'],  // optional
   pitfalls: ['Real lessons — each should have cost someone a debugging session.'],
   constitution: { architecture: '', platform: '', code: '' },
   defaults: { baseBranch, branchPattern, featureIdExample, techStack, structure }
@@ -82,3 +83,9 @@ export default {
 ```
 
 Probe values are available to `verify` blocks and `constitution` strings as `{{key}}`.
+
+`lintWatch` lets the generated `verify.sh` skip lint when none of the matching files changed
+since the last passing run. Entries are git pathspecs, so `*.ext` already matches at any depth.
+List everything that can change the result — lint config, manifest and lockfile, not only
+sources: too broad costs a re-run, too narrow reports PASS on unlinted code. Leave it out and
+lint always runs. Build and test are never skipped.

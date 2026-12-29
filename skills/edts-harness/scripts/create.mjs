@@ -104,8 +104,9 @@ for (const key of Object.keys(probeValues)) {
 const blocks = buildVerifyBlocks(profile, probeValues, scripts);
 const d = profile.defaults ?? {};
 
+const isRealCheck = (block) => !block.includes('No ') && !block.includes('TODO');
 const verifyList = Object.entries(blocks)
-  .filter(([, b]) => !b.includes('No ') && !b.includes('TODO'))
+  .filter(([, b]) => isRealCheck(b))
   .map(([mode]) => `./verify.sh ${mode}`);
 
 const rulesPointer = `**All binding rules live in \`CONSTITUTION.md\`** — architecture, platform constraints, code
@@ -159,7 +160,11 @@ const values = {
 
   BUILD_BLOCK: blocks.build,
   TEST_BLOCK: blocks.test,
-  LINT_BLOCK: blocks.lint
+  LINT_BLOCK: blocks.lint,
+  // Empty disables skipping — right when there is no lint command to skip.
+  LINT_WATCH_GLOB: (isRealCheck(blocks.lint) ? profile.lintWatch ?? [] : [])
+    .map((g) => `'${g}'`)
+    .join(' ')
 };
 
 const wanted = TIERS[tier];

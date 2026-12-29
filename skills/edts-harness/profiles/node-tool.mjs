@@ -24,6 +24,16 @@ export default {
     lint: { requiresScript: 'lint', block: '  {{pmRun}} lint || fail "lint"' }
   },
 
+  // Files that can change a lint result — sources, plus lint config, manifest and
+  // lockfile. verify.sh skips lint when none changed. Git pathspecs: `*` spans `/`.
+  // Too broad costs a re-run; too narrow reports PASS on unlinted code.
+  lintWatch: [
+    '*.js', '*.jsx', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.mts', '*.cts',
+    '*.vue', '*.svelte', '*.astro', '*.html', '*.css', '*.scss', '*.less',
+    '*.json', '*.jsonc', '*.json5', '*.yml', '*.yaml', '*.toml', '*.lock', '*.lockb',
+    '*.eslintrc*', '*.prettierrc*', '*.stylelintrc*', '*.editorconfig', '*ignore'
+  ],
+
   pitfalls: [
     'A CLI that exits 0 is not a CLI that worked. Assert on the output, not just the exit code.',
     'Keep runtime dependencies at zero where possible — every dependency is a thing users must install to run your tool.',

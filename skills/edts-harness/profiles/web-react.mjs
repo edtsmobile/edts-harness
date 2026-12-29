@@ -23,6 +23,16 @@ export default {
     lint: { requiresScript: 'lint', block: '  {{pmRun}} lint || fail "lint"' }
   },
 
+  // Files that can change a lint result — sources, plus lint config, manifest and
+  // lockfile. verify.sh skips lint when none changed. Git pathspecs: `*` spans `/`.
+  // Too broad costs a re-run; too narrow reports PASS on unlinted code.
+  lintWatch: [
+    '*.js', '*.jsx', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.mts', '*.cts',
+    '*.vue', '*.svelte', '*.astro', '*.html', '*.css', '*.scss', '*.less',
+    '*.json', '*.jsonc', '*.json5', '*.yml', '*.yaml', '*.toml', '*.lock', '*.lockb',
+    '*.eslintrc*', '*.prettierrc*', '*.stylelintrc*', '*.editorconfig', '*ignore'
+  ],
+
   pitfalls: [
     'Only list scripts that exist in package.json. A verify step that cannot run is worse than no step.',
     'Lockfile decides the package manager — do not mix npm and pnpm in one repo.',

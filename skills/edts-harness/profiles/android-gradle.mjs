@@ -27,6 +27,13 @@ export default {
     lint: '  ./gradlew lint || fail "lint"'
   },
 
+  // Files that can change a lint result — sources, resources, and the build
+  // scripts that configure lint. verify.sh skips lint when none changed.
+  // Git pathspecs: `*` spans `/`. Too narrow reports PASS on unlinted code.
+  lintWatch: [
+    '*.kt', '*.java', '*.xml', '*.kts', '*.gradle', '*.toml', '*.properties', '*.pro', '*.editorconfig'
+  ],
+
   pitfalls: [
     'Always run `./gradlew`, never a system `gradle`. The wrapper pins the version the project actually builds with; the system one silently builds something else.',
     '`./gradlew test` runs unit tests only. Instrumented tests (`connectedAndroidTest`) need a device and are a different task — a green `test` says nothing about them.',

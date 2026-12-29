@@ -24,6 +24,16 @@ export default {
     lint: { requiresScript: 'lint', block: '  {{pmRun}} lint || fail "lint"' }
   },
 
+  // Files that can change a lint result — sources, plus lint config, manifest and
+  // lockfile. verify.sh skips lint when none changed. Git pathspecs: `*` spans `/`.
+  // Too broad costs a re-run; too narrow reports PASS on unlinted code.
+  lintWatch: [
+    '*.js', '*.jsx', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.mts', '*.cts',
+    '*.vue', '*.svelte', '*.astro', '*.html', '*.css', '*.scss', '*.less',
+    '*.json', '*.jsonc', '*.json5', '*.yml', '*.yaml', '*.toml', '*.lock', '*.lockb',
+    '*.eslintrc*', '*.prettierrc*', '*.stylelintrc*', '*.editorconfig', '*ignore'
+  ],
+
   pitfalls: [
     'A green unit suite is not a working endpoint. Exercise the route before claiming done.',
     'Migrations are not optional state — a schema change without a migration breaks every other machine.',

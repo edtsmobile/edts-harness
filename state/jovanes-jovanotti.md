@@ -8,18 +8,17 @@
 ## Now
 
 - **Objective:** Ship harness-kit v1 — generator, audit, and the repo governing itself.
-- **Active feature:** none — every feature closed.
-- **Status:** ✅ 16/16 done. hk-015 (Knowledge graphs claims match detected signals) just landed.
-- **Last verify:** `./verify.sh test` → 29/29 passing, `SELFTEST: PASS`,
-  `HARNESS_VERIFY: PASS (test)` (2026-08-12).
+- **Active feature:** none.
+- **Status:** ✅ 17/18 done. hk-017 (conditional lint) closed and committed on branch
+  `phase-12/conditional-lint`; not pushed yet.
+- **Last verify:** `./verify.sh test` → 40/40 passing, `SELFTEST: PASS`,
+  `HARNESS_VERIFY: PASS (test)` (2026-12-28).
 
 ## Next step
 
-Two open threads, neither started:
+Three open threads:
 
-1. **Uncommitted conditional-lint work** (`profiles/*.mjs`, `verify.sh.template`, `create.mjs`)
-   is still in the working tree from an earlier session — LINT_WATCH fingerprinting. It has no
-   `FEATURES.md` row. Either open one and close it properly, or revert it.
+1. **Push `phase-12/conditional-lint`** and open a PR to `main`. Watch CI: the generated script has not been run on Linux yet.
 2. **twyne-ios cleanup** (user's repo, not this one): `.mcp.json` `cwd` points at
    `GitHub/twyne-ios`, but the repo actually lives at `GitHub/Twyne/twyne-ios` — that path does
    not exist, so code-review-graph's server has been aimed at nothing. No git hooks installed
@@ -65,5 +64,10 @@ Two open threads, neither started:
 | `scripts/lib/knowledge-graphs.mjs` | Detector returns which signals fired; prose gated on them | hk-015 |
 | `tests/regression.test.mjs` | Bug 8a/8b/8c/8d — bare install, wired install, bad JSON, ignore-rule spellings | hk-015 |
 | `references/create.md`, `FEATURES.md` | Documented claim-only-what-was-detected, closed hk-015 | hk-015 |
+| `templates/verify.sh.template` | Lint skip: hashes names + contents, marker inside `.git`, runs when unsure | hk-017 |
+| `profiles/{node-*,web-react,android-gradle}.mjs` | `lintWatch` lists, including config and manifests | hk-017 |
+| `scripts/create.mjs` | Renders `lintWatch`; empty when there is no lint command | hk-017 |
+| `tests/lint-skip.test.mjs` | New — 11 tests on the real generated script | hk-017 |
+| `references/create.md`, `FEATURES.md`, `archive/features/hk-017.md` | Documented and closed hk-017 | hk-017 |
 
 _Ground truth: run `git diff --stat` to confirm this table matches reality._

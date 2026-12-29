@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { readIfExists, listStateFiles } from './lib/parse.mjs';
 import { runChecks } from './lib/checks.mjs';
-import { runProbe } from './lib/probe.mjs';
+import { readFreshness } from './lib/freshness.mjs';
 import { renderHtmlReport } from './lib/report.mjs';
 import { writeFile } from 'node:fs/promises';
 
@@ -41,18 +41,8 @@ const files = {
   stateFiles: await listStateFiles(target)
 };
 
-const commitIso = runProbe('git log -1 --format=%cI', target, 5000);
-const newestCommit = commitIso ? new Date(commitIso) : null;
-
-// Last commit date per state file. Filesystem mtime cannot be trusted for this:
-// git checkout rewrites working-tree files and resets it.
-const stateCommitDates = {};
-for (const s of files.stateFiles) {
-  const iso = runProbe(`git log -1 --format=%cI -- "${s.rel}"`, target, 5000);
-  if (iso) stateCommitDates[s.rel] = new Date(iso);
-}
-
-const categories = runChecks({ files, target, newestCommit, stateCommitDates });
+const freshness = readFreshness(target, files.stateFiles);
+const categories = runChecks({ files, target, freshness });
 
 // Warnings count for half. A missing "Started by" shouldn't weigh the same as a
 // dependency cycle.

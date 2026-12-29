@@ -58,8 +58,7 @@ const baseCtx = (over = {}) => {
       ...overFiles
     },
     target: '/nonexistent',
-    newestCommit: null,
-    stateCommitDates: {},
+    freshness: {},
     ...rest
   };
 };
@@ -98,31 +97,33 @@ test('bug 2: usernames are slugified for filenames', () => {
 // switching branches silently made a stale state file look fresh.
 test('bug 3: staleness is judged on commit dates, not mtime', () => {
   const stateFiles = [{ name: 's.md', rel: 'state/s.md', content: '# s' }];
-  const newestCommit = new Date('2026-01-02T00:00:00Z');
+  const newestOwnCommit = new Date('2026-01-02T00:00:00Z');
 
   const stale = runChecks(
     baseCtx({
       files: { stateFiles },
-      newestCommit,
-      stateCommitDates: { 'state/s.md': new Date('2026-01-01T00:00:00Z') }
+      freshness: {
+        'state/s.md': { committed: new Date('2026-01-01T00:00:00Z'), newestOwnCommit }
+      }
     })
   );
   const staleCheck = stale
     .find((c) => c.id === 'drift')
-    .checks.find((c) => /fresher than the newest commit/i.test(c.label));
-  assert.equal(staleCheck.pass, false, 'a state file behind HEAD must be flagged');
+    .checks.find((c) => /keep up with their owner/i.test(c.label));
+  assert.equal(staleCheck.pass, false, 'a state file behind its owner must be flagged');
 
   const fresh = runChecks(
     baseCtx({
       files: { stateFiles },
-      newestCommit,
-      stateCommitDates: { 'state/s.md': new Date('2026-01-03T00:00:00Z') }
+      freshness: {
+        'state/s.md': { committed: new Date('2026-01-03T00:00:00Z'), newestOwnCommit }
+      }
     })
   );
   const freshCheck = fresh
     .find((c) => c.id === 'drift')
-    .checks.find((c) => /fresher than the newest commit/i.test(c.label));
-  assert.equal(freshCheck.pass, true, 'a state file at or after HEAD must pass');
+    .checks.find((c) => /keep up with their owner/i.test(c.label));
+  assert.equal(freshCheck.pass, true, 'a state file newer than that work must pass');
 });
 
 // ── Bug 4 ─────────────────────────────────────────────────────────────────────

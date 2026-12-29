@@ -200,7 +200,7 @@ function featuresCategory({ files, target }) {
 }
 
 // ---------- Drift & quality ----------
-function driftCategory({ files, target, featuresModel, newestCommit, stateCommitDates }) {
+function driftCategory({ files, target, featuresModel, freshness }) {
   const { agents, constitution, features, stateFiles } = files;
   // Per file, not joined: an unclosed code fence must not hide the next file.
   const leftovers = [
@@ -220,15 +220,11 @@ function driftCategory({ files, target, featuresModel, newestCommit, stateCommit
     })
     .filter(Boolean);
 
-  // Compare each state file's last COMMIT date against the newest commit.
-  // Filesystem mtime is useless here: `git checkout` rewrites working-tree
-  // files, so switching branches would silently "fix" a stale state file.
-  const stale = newestCommit
-    ? stateFiles.filter((s) => {
-        const committed = stateCommitDates?.[s.rel];
-        return committed ? committed < newestCommit : false;
-      })
-    : [];
+  // See freshness.mjs for which commits count.
+  const stale = stateFiles.filter((s) => {
+    const f = freshness?.[s.rel];
+    return Boolean(f?.newestOwnCommit) && f.committed < f.newestOwnCommit;
+  });
 
   return {
     id: 'drift',
@@ -245,12 +241,10 @@ function driftCategory({ files, target, featuresModel, newestCommit, stateCommit
       check(badActive.length === 0, 'Active features exist in FEATURES.md',
         badActive.length === 0 ? 'Active features resolve.' : `Unknown: ${badActive.join(', ')}.`,
         'The state file points at a feature ID that is not in FEATURES.md.'),
-      check(stale.length === 0, 'State files are fresher than the newest commit',
-        !newestCommit
-          ? 'Not a git repo — skipped.'
-          : stale.length === 0
-            ? 'State files updated at or after the last commit.'
-            : `Stale: ${stale.map((s) => s.name).join(', ')}.`,
+      check(stale.length === 0, "State files keep up with their owner's commits",
+        stale.length === 0
+          ? 'No one has committed work after their last state update.'
+          : `Behind their owner's latest commit: ${stale.map((s) => s.name).join(', ')}.`,
         'Work happened without updating state — update it before ending the session.',
         'warn')
     ]

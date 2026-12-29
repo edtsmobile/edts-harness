@@ -9,17 +9,16 @@
 
 - **Objective:** Ship harness-kit v1 — generator, audit, and the repo governing itself.
 - **Active feature:** none.
-- **Status:** ✅ 18/18 done. hk-016 (placeholder false positive) closed on
-  `phase-13/placeholder-prose`, stacked on `phase-12/conditional-lint` (hk-017). Neither pushed.
+- **Status:** ✅ 18/18 done and merged to `main`: hk-017 (PR 2) and hk-016 (PR 3), 2026-12-29.
 - **Last verify:** `./verify.sh test` → 45/45 passing, `SELFTEST: PASS`,
-  `HARNESS_VERIFY: PASS (test)` (2026-12-28).
+  `HARNESS_VERIFY: PASS (test)` (2026-12-28). Tests and selftest re-run on merged `main` 2026-12-29.
 
 ## Next step
 
 Two open threads:
 
-1. **Push `phase-12/conditional-lint`, then `phase-13/placeholder-prose`**, with PRs to `main` in
-   that order. Watch CI: the generated `verify.sh` has not been run on Linux yet.
+1. **No feature is open.** Pick the next scope with the user and add it to `FEATURES.md` first.
+   Pushing: git's saved login (`Jovanes-Jovanotti`) is read-only here; `Jovanotti-Dev` can write.
 2. **twyne-ios cleanup** (user's repo, not this one): `.mcp.json` `cwd` points at
    `GitHub/twyne-ios`, but the repo actually lives at `GitHub/Twyne/twyne-ios` — that path does
    not exist, so code-review-graph's server has been aimed at nothing. No git hooks installed
